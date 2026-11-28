@@ -49,7 +49,7 @@ public partial class App : Application
         var cfg = Config.Config;
 
         Loc.Apply(cfg.App.Language);
-        ThemeService.Apply(cfg.App.Theme);
+        Services.ThemeService.Apply(cfg.App.Theme);
 
         Log = new LogStore(Config);
         Host = new ServerHost();

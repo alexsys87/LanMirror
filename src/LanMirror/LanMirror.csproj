@@ -31,7 +31,6 @@
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <!-- DPAPI for stored passwords -->
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>
