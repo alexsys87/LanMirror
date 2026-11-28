@@ -1,0 +1,137 @@
+<Page
+  x:Class="LanMirror.Views.Pages.LogPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  Title="Log"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+  ScrollViewer.CanContentScroll="False"
+>
+  <Grid Margin="0,24,0,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Log_Title}" />
+    <TextBlock Grid.Row="1" Style="{StaticResource PageSubtitle}" Text="{DynamicResource Log_Subtitle}" />
+
+    <Grid Grid.Row="2" Margin="0,0,0,10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="360" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <ui:TextBox
+        Icon="{ui:SymbolIcon Search24}"
+        PlaceholderText="{DynamicResource Log_Filter}"
+        Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+      />
+      <ComboBox Grid.Column="1" MinWidth="170" Margin="8,0,0,0" SelectedIndex="{Binding SourceIndex}">
+        <ComboBoxItem Content="{DynamicResource Log_All}" />
+        <ComboBoxItem Content="HTTP" />
+        <ComboBoxItem Content="FTP" />
+        <ComboBoxItem Content="{DynamicResource Log_Problems}" />
+      </ComboBox>
+      <StackPanel Grid.Column="3" Orientation="Horizontal">
+        <CheckBox
+          Margin="0,0,12,0"
+          VerticalAlignment="Center"
+          Content="{DynamicResource Log_AutoScroll}"
+          IsChecked="{Binding AutoScroll}"
+        />
+        <ui:Button
+          Margin="0,0,6,0"
+          Command="{Binding CopyCommand}"
+          Icon="{ui:SymbolIcon Copy24}"
+          ToolTip="{DynamicResource Log_Copy}"
+        />
+        <ui:Button
+          Margin="0,0,6,0"
+          Command="{Binding OpenFolderCommand}"
+          Icon="{ui:SymbolIcon FolderOpen24}"
+          ToolTip="{DynamicResource Log_OpenFolder}"
+        />
+        <ui:Button
+          Command="{Binding ClearCommand}"
+          Content="{DynamicResource Log_Clear}"
+          Icon="{ui:SymbolIcon Delete24}"
+        />
+      </StackPanel>
+    </Grid>
+
+    <Border
+      Grid.Row="3"
+      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+      BorderThickness="1"
+      CornerRadius="8"
+    >
+      <Grid>
+        <ListBox
+          x:Name="List"
+          Padding="4"
+          Background="Transparent"
+          BorderThickness="0"
+          ItemsSource="{Binding View}"
+          ScrollViewer.CanContentScroll="True"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+          VirtualizingPanel.IsVirtualizing="True"
+          VirtualizingPanel.ScrollUnit="Pixel"
+          VirtualizingPanel.VirtualizationMode="Recycling"
+        >
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+              <Setter Property="Padding" Value="8,3" />
+              <Setter Property="Margin" Value="0" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="72" />
+                  <ColumnDefinition Width="52" />
+                  <ColumnDefinition Width="130" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Text="{Binding TimeText}" />
+                <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Text="{Binding Source}" />
+                <TextBlock Grid.Column="2" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Client}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" FontSize="12" Text="{Binding Message}" TextWrapping="Wrap">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                          <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsError}" Value="True">
+                          <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock
+          Margin="0,60,0,0"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Top"
+          IsHitTestVisible="False"
+          Style="{StaticResource CardDescription}"
+          Text="{DynamicResource Log_Empty}"
+          Visibility="{Binding HasItems, ElementName=List, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
+        />
+      </Grid>
+    </Border>
+  </Grid>
+</Page>

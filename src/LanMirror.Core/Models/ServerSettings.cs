@@ -1,0 +1,62 @@
+namespace LanMirror.Core.Models;
+
+/// <summary>Settings that affect the HTTP and FTP servers.</summary>
+public sealed class ServerSettings
+{
+    // ---- Common -------------------------------------------------------------
+
+    /// <summary>
+    /// "*" = all interfaces (IPv4 + IPv6), "0.0.0.0" = all IPv4, "127.0.0.1" = this PC only,
+    /// or a specific local IP address.
+    /// </summary>
+    public string BindAddress { get; set; } = "*";
+
+    /// <summary>Shown in page titles and in the FTP greeting.</summary>
+    public string ServerName { get; set; } = "LanMirror";
+
+    public bool ShowHiddenFiles { get; set; }
+
+    /// <summary>Per-download speed limit in KB/s, 0 = unlimited.</summary>
+    public int SpeedLimitPerConnectionKBps { get; set; }
+
+    /// <summary>Total speed limit for all downloads in KB/s, 0 = unlimited.</summary>
+    public int SpeedLimitTotalKBps { get; set; }
+
+    // ---- HTTP ---------------------------------------------------------------
+
+    public bool HttpEnabled { get; set; } = true;
+    public int HttpPort { get; set; } = 8080;
+    public bool HttpDirectoryListing { get; set; } = true;
+    public bool HttpAllowZip { get; set; } = true;
+    public bool HttpServeIndexHtml { get; set; }
+    public bool HttpRequireAuth { get; set; }
+    public string HttpUser { get; set; } = "user";
+    public string HttpPassword { get; set; } = "";
+    public int HttpMaxConnections { get; set; } = 200;
+
+    // ---- FTP ----------------------------------------------------------------
+
+    public bool FtpEnabled { get; set; } = true;
+    public int FtpPort { get; set; } = 2121;
+    public int FtpPassivePortMin { get; set; } = 50000;
+    public int FtpPassivePortMax { get; set; } = 50100;
+
+    /// <summary>Address announced in PASV replies (for NAT / port forwarding). Empty = automatic.</summary>
+    public string FtpPassiveAddress { get; set; } = "";
+
+    public bool FtpAllowAnonymous { get; set; } = true;
+    public string FtpUser { get; set; } = "user";
+    public string FtpPassword { get; set; } = "";
+    public int FtpMaxConnections { get; set; } = 50;
+    public int FtpIdleTimeoutSeconds { get; set; } = 300;
+
+    public ServerSettings Clone() => (ServerSettings)MemberwiseClone();
+
+    /// <summary>True if switching from <paramref name="other"/> to this requires restarting the HTTP server.</summary>
+    public bool HttpRestartNeeded(ServerSettings other) =>
+        BindAddress != other.BindAddress || HttpPort != other.HttpPort || HttpMaxConnections != other.HttpMaxConnections;
+
+    /// <summary>True if switching from <paramref name="other"/> to this requires restarting the FTP server.</summary>
+    public bool FtpRestartNeeded(ServerSettings other) =>
+        BindAddress != other.BindAddress || FtpPort != other.FtpPort;
+}

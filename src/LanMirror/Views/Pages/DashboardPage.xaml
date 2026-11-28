@@ -1,0 +1,388 @@
+<Page
+  x:Class="LanMirror.Views.Pages.DashboardPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  Title="Dashboard"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+>
+  <Page.Resources>
+    <!-- Coloured status dot: green = running, red = error, grey = stopped -->
+    <Style x:Key="HttpDot" TargetType="Ellipse">
+      <Setter Property="Width" Value="9" />
+      <Setter Property="Height" Value="9" />
+      <Setter Property="Fill" Value="{DynamicResource SystemFillColorNeutralBrush}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding HttpRunning}" Value="True">
+          <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding HttpHasError}" Value="True">
+          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="FtpDot" TargetType="Ellipse" BasedOn="{StaticResource HttpDot}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding FtpRunning}" Value="True">
+          <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding FtpHasError}" Value="True">
+          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="StatValue" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="UrlText" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Segoe UI" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+    </Style>
+  </Page.Resources>
+
+  <StackPanel Margin="0,24,0,28">
+    <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Dash_Title}" />
+    <TextBlock Style="{StaticResource PageSubtitle}" Text="{DynamicResource Dash_Subtitle}" />
+
+    <!-- Settings changed while running -->
+    <ui:InfoBar
+      Title="{DynamicResource Settings_RestartTitle}"
+      Margin="0,0,0,12"
+      IsClosable="False"
+      IsOpen="{Binding RestartRequired, Mode=OneWay}"
+      Message="{DynamicResource Settings_RestartText}"
+      Severity="Warning"
+    />
+
+    <!-- Overall state -->
+    <ui:Card Padding="20,18">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <Border
+          Width="52"
+          Height="52"
+          Margin="0,0,16,0"
+          VerticalAlignment="Center"
+          CornerRadius="26"
+        >
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="Background" Value="{DynamicResource SystemFillColorNeutralBrush}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAnyRunning}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <Image
+            Width="30"
+            Height="30"
+            Source="pack://application:,,,/Assets/logo.png"
+          />
+        </Border>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock
+            FontSize="20"
+            FontWeight="SemiBold"
+            Text="{Binding MainTitle}"
+          />
+          <TextBlock
+            Margin="0,2,0,0"
+            Style="{StaticResource CardDescription}"
+            Text="{Binding MainSubtitle}"
+          />
+        </StackPanel>
+
+        <StackPanel
+          Grid.Column="2"
+          VerticalAlignment="Center"
+          Orientation="Horizontal"
+        >
+          <ui:Button
+            Margin="0,0,8,0"
+            Appearance="Secondary"
+            Command="{Binding RestartCommand}"
+            Content="{DynamicResource Dash_Restart}"
+            Icon="{ui:SymbolIcon ArrowClockwise24}"
+          />
+          <ui:Button
+            MinWidth="150"
+            Appearance="Primary"
+            Command="{Binding ToggleAllCommand}"
+            Content="{Binding ToggleAllText}"
+          >
+            <ui:Button.Style>
+              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                <Setter Property="Icon" Value="{ui:SymbolIcon Play24}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsAnyRunning}" Value="True">
+                    <Setter Property="Icon" Value="{ui:SymbolIcon Stop24}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ui:Button.Style>
+          </ui:Button>
+        </StackPanel>
+      </Grid>
+    </ui:Card>
+
+    <!-- HTTP and FTP cards -->
+    <Grid Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="12" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- HTTP -->
+      <ui:Card Grid.Column="0" Padding="18,16" VerticalAlignment="Stretch" VerticalContentAlignment="Top">
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:SymbolIcon
+              Margin="0,0,10,0"
+              FontSize="22"
+              Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+              Symbol="Globe24"
+            />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock FontSize="16" FontWeight="SemiBold" Text="HTTP" />
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource HttpDot}" />
+                <TextBlock Style="{StaticResource MutedText}" Text="{Binding HttpStatus}" />
+                <TextBlock Style="{StaticResource MutedText}" Text=" · " />
+                <TextBlock Style="{StaticResource MutedText}" Text="{Binding HttpPortText}" />
+              </StackPanel>
+            </StackPanel>
+            <ui:ToggleSwitch
+              Grid.Column="2"
+              VerticalAlignment="Center"
+              IsChecked="{Binding HttpEnabled, Mode=TwoWay}"
+              ToolTip="{DynamicResource Dash_ToggleServer}"
+            />
+          </Grid>
+
+          <TextBlock
+            Margin="0,10,0,0"
+            Style="{StaticResource CardDescription}"
+            Text="{Binding HttpLoginText}"
+          />
+          <TextBlock
+            Margin="0,6,0,0"
+            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+            Text="{Binding HttpError}"
+            TextWrapping="Wrap"
+            Visibility="{Binding HttpHasError, Converter={StaticResource BoolToVisibility}}"
+          />
+
+          <ItemsControl
+            Margin="0,8,0,0"
+            ItemsSource="{Binding HttpUrls}"
+            Visibility="{Binding HttpRunning, Converter={StaticResource BoolToVisibility}}"
+          >
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,1">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource UrlText}" Text="{Binding Url}" ToolTip="{Binding Url}" />
+                  <ui:Button
+                    Grid.Column="1"
+                    Padding="6"
+                    Appearance="Transparent"
+                    BorderThickness="0"
+                    Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                    CommandParameter="{Binding Url}"
+                    Icon="{ui:SymbolIcon Open24}"
+                    ToolTip="{DynamicResource Common_OpenBrowser}"
+                  />
+                  <ui:Button
+                    Grid.Column="2"
+                    Padding="6"
+                    Appearance="Transparent"
+                    BorderThickness="0"
+                    Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                    CommandParameter="{Binding Url}"
+                    Icon="{ui:SymbolIcon Copy24}"
+                    ToolTip="{DynamicResource Common_Copy}"
+                  />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ui:Card>
+
+      <!-- FTP -->
+      <ui:Card Grid.Column="2" Padding="18,16" VerticalAlignment="Stretch" VerticalContentAlignment="Top">
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:SymbolIcon
+              Margin="0,0,10,0"
+              FontSize="22"
+              Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+              Symbol="Server24"
+            />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock FontSize="16" FontWeight="SemiBold" Text="FTP" />
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource FtpDot}" />
+                <TextBlock Style="{StaticResource MutedText}" Text="{Binding FtpStatus}" />
+                <TextBlock Style="{StaticResource MutedText}" Text=" · " />
+                <TextBlock Style="{StaticResource MutedText}" Text="{Binding FtpPortText}" />
+              </StackPanel>
+            </StackPanel>
+            <ui:ToggleSwitch
+              Grid.Column="2"
+              VerticalAlignment="Center"
+              IsChecked="{Binding FtpEnabled, Mode=TwoWay}"
+              ToolTip="{DynamicResource Dash_ToggleServer}"
+            />
+          </Grid>
+
+          <TextBlock
+            Margin="0,10,0,0"
+            Style="{StaticResource CardDescription}"
+            Text="{Binding FtpLoginText}"
+          />
+          <TextBlock
+            Margin="0,6,0,0"
+            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+            Text="{Binding FtpError}"
+            TextWrapping="Wrap"
+            Visibility="{Binding FtpHasError, Converter={StaticResource BoolToVisibility}}"
+          />
+
+          <ItemsControl
+            Margin="0,8,0,0"
+            ItemsSource="{Binding FtpUrls}"
+            Visibility="{Binding FtpRunning, Converter={StaticResource BoolToVisibility}}"
+          >
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,1">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource UrlText}" Text="{Binding Url}" ToolTip="{Binding Url}" />
+                  <ui:Button
+                    Grid.Column="1"
+                    Padding="6"
+                    Appearance="Transparent"
+                    BorderThickness="0"
+                    Command="{Binding DataContext.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                    CommandParameter="{Binding Url}"
+                    Icon="{ui:SymbolIcon FolderOpen24}"
+                    ToolTip="{DynamicResource Common_OpenExplorer}"
+                  />
+                  <ui:Button
+                    Grid.Column="2"
+                    Padding="6"
+                    Appearance="Transparent"
+                    BorderThickness="0"
+                    Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                    CommandParameter="{Binding Url}"
+                    Icon="{ui:SymbolIcon Copy24}"
+                    ToolTip="{DynamicResource Common_Copy}"
+                  />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock
+            Margin="0,8,0,0"
+            Style="{StaticResource CardDescription}"
+            Text="{DynamicResource Dash_FtpHint}"
+          />
+        </StackPanel>
+      </ui:Card>
+    </Grid>
+
+    <!-- Statistics -->
+    <Grid Margin="0,20,0,8">
+      <TextBlock
+        Margin="0"
+        VerticalAlignment="Center"
+        Style="{StaticResource SectionHeader}"
+        Text="{DynamicResource Dash_Stats}"
+      />
+      <ui:Button
+        HorizontalAlignment="Right"
+        Appearance="Transparent"
+        Command="{Binding ResetStatsCommand}"
+        Content="{DynamicResource Dash_ResetStats}"
+        Icon="{ui:SymbolIcon ArrowReset24}"
+      />
+    </Grid>
+    <UniformGrid Columns="5">
+      <ui:Card Margin="0,0,6,0" Padding="16,14">
+        <StackPanel>
+          <TextBlock Style="{StaticResource StatValue}" Text="{Binding Connections}" />
+          <TextBlock Style="{StaticResource MutedText}" Text="{DynamicResource Dash_Connections}" />
+        </StackPanel>
+      </ui:Card>
+      <ui:Card Margin="3,0,3,0" Padding="16,14">
+        <StackPanel>
+          <TextBlock Style="{StaticResource StatValue}" Text="{Binding Transfers}" />
+          <TextBlock Style="{StaticResource MutedText}" Text="{DynamicResource Dash_Transfers}" />
+        </StackPanel>
+      </ui:Card>
+      <ui:Card Margin="3,0,3,0" Padding="16,14">
+        <StackPanel>
+          <TextBlock Style="{StaticResource StatValue}" Text="{Binding Requests}" />
+          <TextBlock Style="{StaticResource MutedText}" Text="{DynamicResource Dash_Requests}" />
+        </StackPanel>
+      </ui:Card>
+      <ui:Card Margin="3,0,3,0" Padding="16,14">
+        <StackPanel>
+          <TextBlock Style="{StaticResource StatValue}" Text="{Binding BytesSent}" />
+          <TextBlock Style="{StaticResource MutedText}" Text="{DynamicResource Dash_Sent}" />
+        </StackPanel>
+      </ui:Card>
+      <ui:Card Margin="6,0,0,0" Padding="16,14">
+        <StackPanel>
+          <TextBlock Style="{StaticResource StatValue}" Text="{Binding Speed}" />
+          <TextBlock Style="{StaticResource MutedText}" Text="{DynamicResource Dash_Speed}" />
+        </StackPanel>
+      </ui:Card>
+    </UniformGrid>
+
+    <!-- Shares shortcut -->
+    <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource Dash_SharesHeader}" />
+    <ui:CardAction Click="OnManageSharesClick" Icon="{ui:SymbolIcon FolderLink24}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding SharesSummary}" />
+        <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Dash_SharesDescription}" />
+      </StackPanel>
+    </ui:CardAction>
+  </StackPanel>
+</Page>

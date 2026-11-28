@@ -1,0 +1,402 @@
+<Page
+  x:Class="LanMirror.Views.Pages.SharesPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:vm="clr-namespace:LanMirror.ViewModels"
+  Title="Shares"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+  ScrollViewer.CanContentScroll="False"
+>
+  <Page.Resources>
+    <Style x:Key="ToolButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="Padding" Value="11,6" />
+    </Style>
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,12,0,4" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+    <Style x:Key="LinkText" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Segoe UI" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+    </Style>
+  </Page.Resources>
+
+  <Grid Margin="0,24,0,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Shares_Title}" />
+    <TextBlock Grid.Row="1" Style="{StaticResource PageSubtitle}" Text="{DynamicResource Shares_Subtitle}" />
+
+    <!-- Toolbar -->
+    <WrapPanel Grid.Row="2" Margin="0,0,0,6">
+      <ui:Button
+        Appearance="Primary"
+        Command="{Binding AddFilesCommand}"
+        Content="{DynamicResource Shares_AddFiles}"
+        Icon="{ui:SymbolIcon DocumentAdd24}"
+        Style="{StaticResource ToolButton}"
+      />
+      <ui:Button
+        Appearance="Primary"
+        Command="{Binding AddFolderCommand}"
+        Content="{DynamicResource Shares_AddFolder}"
+        Icon="{ui:SymbolIcon FolderAdd24}"
+        Style="{StaticResource ToolButton}"
+      />
+      <ui:Button
+        Command="{Binding NewFolderCommand}"
+        Content="{DynamicResource Shares_NewFolder}"
+        Icon="{ui:SymbolIcon Folder24}"
+        Style="{StaticResource ToolButton}"
+      />
+      <ui:Button
+        Command="{Binding RenameCommand}"
+        Content="{DynamicResource Shares_Rename}"
+        Icon="{ui:SymbolIcon Rename24}"
+        Style="{StaticResource ToolButton}"
+      />
+      <ui:Button
+        Command="{Binding RemoveCommand}"
+        Content="{DynamicResource Shares_Remove}"
+        Icon="{ui:SymbolIcon Delete24}"
+        Style="{StaticResource ToolButton}"
+      />
+      <ui:Button
+        Command="{Binding RefreshCommand}"
+        Icon="{ui:SymbolIcon ArrowClockwise24}"
+        Style="{StaticResource ToolButton}"
+        ToolTip="{DynamicResource Shares_Refresh}"
+      />
+    </WrapPanel>
+
+    <Grid Grid.Row="3">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" MinWidth="320" />
+        <ColumnDefinition Width="12" />
+        <ColumnDefinition Width="2*" MinWidth="300" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Tree (also the drop target for files from Explorer) -->
+      <Border
+        x:Name="TreeHost"
+        AllowDrop="True"
+        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="8"
+        DragOver="OnDragOver"
+        Drop="OnDrop"
+      >
+        <Grid>
+          <TreeView
+            x:Name="Tree"
+            Padding="4"
+            Background="Transparent"
+            BorderThickness="0"
+            ItemsSource="{Binding Roots}"
+            PreviewMouseLeftButtonDown="OnTreeMouseDown"
+            PreviewMouseMove="OnTreeMouseMove"
+            PreviewMouseRightButtonDown="OnTreeRightButtonDown"
+            ScrollViewer.CanContentScroll="True"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            VirtualizingPanel.IsVirtualizing="True"
+            VirtualizingPanel.VirtualizationMode="Recycling"
+          >
+            <TreeView.InputBindings>
+              <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
+              <KeyBinding Key="F2" Command="{Binding RenameCommand}" />
+              <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+            </TreeView.InputBindings>
+
+            <TreeView.ItemContainerStyle>
+              <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+              </Style>
+            </TreeView.ItemContainerStyle>
+
+            <TreeView.ItemTemplate>
+              <HierarchicalDataTemplate DataType="{x:Type vm:ShareNodeViewModel}" ItemsSource="{Binding Children}">
+                <Grid Margin="0,3" Opacity="{Binding Opacity}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <ui:SymbolIcon
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    FontSize="20"
+                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                    Symbol="{Binding Icon}"
+                  />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontSize="14" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                      MaxWidth="520"
+                      FontSize="11"
+                      Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                      Text="{Binding Subtitle}"
+                      TextTrimming="CharacterEllipsis"
+                    />
+                  </StackPanel>
+                  <ui:SymbolIcon
+                    Grid.Column="2"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                    Symbol="Warning24"
+                    ToolTip="{DynamicResource Shares_Missing}"
+                    Visibility="{Binding SourceMissing, Converter={StaticResource BoolToVisibility}}"
+                  />
+                </Grid>
+              </HierarchicalDataTemplate>
+            </TreeView.ItemTemplate>
+
+            <TreeView.ContextMenu>
+              <ContextMenu>
+                <MenuItem Command="{Binding AddFilesCommand}" Header="{DynamicResource Shares_AddFiles}" Icon="{ui:SymbolIcon DocumentAdd24}" />
+                <MenuItem Command="{Binding AddFolderCommand}" Header="{DynamicResource Shares_AddFolder}" Icon="{ui:SymbolIcon FolderAdd24}" />
+                <MenuItem Command="{Binding NewFolderCommand}" Header="{DynamicResource Shares_NewFolder}" Icon="{ui:SymbolIcon Folder24}" />
+                <Separator />
+                <MenuItem Command="{Binding RenameCommand}" Header="{DynamicResource Shares_Rename}" Icon="{ui:SymbolIcon Rename24}" InputGestureText="F2" />
+                <MenuItem Command="{Binding RemoveCommand}" Header="{DynamicResource Shares_Remove}" Icon="{ui:SymbolIcon Delete24}" InputGestureText="Del" />
+                <MenuItem Command="{Binding OpenLocationCommand}" Header="{DynamicResource Shares_OpenLocation}" Icon="{ui:SymbolIcon FolderOpen24}" />
+                <Separator />
+                <MenuItem Command="{Binding CopyHttpLinkCommand}" Header="{DynamicResource Shares_CopyHttp}" Icon="{ui:SymbolIcon Link24}" />
+                <MenuItem Command="{Binding CopyFtpLinkCommand}" Header="{DynamicResource Shares_CopyFtp}" Icon="{ui:SymbolIcon Link24}" />
+                <MenuItem Command="{Binding OpenInBrowserCommand}" Header="{DynamicResource Common_OpenBrowser}" Icon="{ui:SymbolIcon Open24}" />
+              </ContextMenu>
+            </TreeView.ContextMenu>
+          </TreeView>
+
+          <!-- Empty state -->
+          <StackPanel
+            Margin="24,90,24,24"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            IsHitTestVisible="False"
+            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"
+          >
+            <ui:SymbolIcon
+              HorizontalAlignment="Center"
+              FontSize="48"
+              Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+              Symbol="ArrowDownload24"
+            />
+            <TextBlock
+              Margin="0,10,0,4"
+              HorizontalAlignment="Center"
+              FontSize="16"
+              FontWeight="SemiBold"
+              Text="{DynamicResource Shares_EmptyTitle}"
+            />
+            <TextBlock
+              MaxWidth="340"
+              HorizontalAlignment="Center"
+              Style="{StaticResource CardDescription}"
+              Text="{DynamicResource Shares_EmptyText}"
+              TextAlignment="Center"
+            />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Details of the selected item -->
+      <Border
+        Grid.Column="2"
+        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="8"
+      >
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="18,16" DataContext="{Binding Selected}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <ui:SymbolIcon
+                Margin="0,0,12,0"
+                FontSize="32"
+                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                Symbol="{Binding Icon}"
+              />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock
+                  FontSize="16"
+                  FontWeight="SemiBold"
+                  Text="{Binding Name}"
+                  TextTrimming="CharacterEllipsis"
+                />
+                <TextBlock Style="{StaticResource MutedText}" Text="{Binding KindText}" />
+              </StackPanel>
+            </Grid>
+
+            <!-- Name -->
+            <StackPanel Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource Shares_Name}" />
+              <ui:TextBox
+                x:Name="NameBox"
+                KeyDown="OnNameKeyDown"
+                Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
+              />
+
+              <ui:ToggleSwitch
+                Margin="0,12,0,0"
+                Content="{DynamicResource Shares_Published}"
+                IsChecked="{Binding Enabled, Mode=TwoWay}"
+              />
+            </StackPanel>
+
+            <!-- Source on disk -->
+            <StackPanel Visibility="{Binding IsPhysical, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource Shares_Source}" />
+              <TextBlock
+                FontSize="13"
+                Text="{Binding SourcePath}"
+                TextWrapping="Wrap"
+              />
+              <TextBlock
+                Margin="0,4,0,0"
+                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                Text="{DynamicResource Shares_MissingLong}"
+                TextWrapping="Wrap"
+                Visibility="{Binding SourceMissing, Converter={StaticResource BoolToVisibility}}"
+              />
+              <WrapPanel Margin="0,8,0,0">
+                <ui:Button
+                  Margin="0,0,6,0"
+                  Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  Content="{DynamicResource Shares_OpenLocation}"
+                  Icon="{ui:SymbolIcon FolderOpen24}"
+                />
+                <ui:Button
+                  Command="{Binding DataContext.ChangeSourceCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  Content="{DynamicResource Shares_ChangeSource}"
+                  Icon="{ui:SymbolIcon ArrowSwap24}"
+                />
+              </WrapPanel>
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource Shares_Contents}" />
+            <TextBlock FontSize="13" Text="{Binding DetailsText}" TextWrapping="Wrap" />
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource Shares_VirtualPath}" />
+            <TextBlock
+              FontFamily="Cascadia Mono, Consolas, Segoe UI"
+              FontSize="13"
+              Text="{Binding VirtualPath}"
+              TextWrapping="Wrap"
+            />
+
+            <!-- Links -->
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource Shares_Links}" />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+
+              <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource MutedText}" Text="HTTP" />
+              <TextBlock
+                Grid.Column="1"
+                Style="{StaticResource LinkText}"
+                Text="{Binding DataContext.SelectedHttpLink, RelativeSource={RelativeSource AncestorType=Page}}"
+                ToolTip="{Binding DataContext.SelectedHttpLink, RelativeSource={RelativeSource AncestorType=Page}}"
+              />
+              <ui:Button
+                Grid.Column="2"
+                Padding="6"
+                Appearance="Transparent"
+                BorderThickness="0"
+                Command="{Binding DataContext.OpenInBrowserCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                Icon="{ui:SymbolIcon Open24}"
+                ToolTip="{DynamicResource Common_OpenBrowser}"
+              />
+              <ui:Button
+                Grid.Column="3"
+                Padding="6"
+                Appearance="Transparent"
+                BorderThickness="0"
+                Command="{Binding DataContext.CopyHttpLinkCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                Icon="{ui:SymbolIcon Copy24}"
+                ToolTip="{DynamicResource Common_Copy}"
+              />
+
+              <TextBlock Grid.Row="1" Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource MutedText}" Text="FTP" />
+              <TextBlock
+                Grid.Row="1"
+                Grid.Column="1"
+                Style="{StaticResource LinkText}"
+                Text="{Binding DataContext.SelectedFtpLink, RelativeSource={RelativeSource AncestorType=Page}}"
+                ToolTip="{Binding DataContext.SelectedFtpLink, RelativeSource={RelativeSource AncestorType=Page}}"
+              />
+              <ui:Button
+                Grid.Row="1"
+                Grid.Column="3"
+                Padding="6"
+                Appearance="Transparent"
+                BorderThickness="0"
+                Command="{Binding DataContext.CopyFtpLinkCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                Icon="{ui:SymbolIcon Copy24}"
+                ToolTip="{DynamicResource Common_Copy}"
+              />
+            </Grid>
+
+            <!-- Add into this folder -->
+            <StackPanel Visibility="{Binding IsFolder, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource Shares_AddHere}" />
+              <WrapPanel>
+                <ui:Button
+                  Margin="0,0,6,6"
+                  Command="{Binding DataContext.AddFilesCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  CommandParameter="{Binding}"
+                  Content="{DynamicResource Shares_Files}"
+                  Icon="{ui:SymbolIcon DocumentAdd24}"
+                />
+                <ui:Button
+                  Margin="0,0,6,6"
+                  Command="{Binding DataContext.AddFolderCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  CommandParameter="{Binding}"
+                  Content="{DynamicResource Shares_Folder}"
+                  Icon="{ui:SymbolIcon FolderAdd24}"
+                />
+                <ui:Button
+                  Margin="0,0,6,6"
+                  Command="{Binding DataContext.NewFolderCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  CommandParameter="{Binding}"
+                  Content="{DynamicResource Shares_VirtualFolder}"
+                  Icon="{ui:SymbolIcon Folder24}"
+                />
+              </WrapPanel>
+              <TextBlock
+                Style="{StaticResource CardDescription}"
+                Text="{DynamicResource Shares_OverlayHint}"
+                Visibility="{Binding IsPhysical, Converter={StaticResource BoolToVisibility}}"
+              />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</Page>

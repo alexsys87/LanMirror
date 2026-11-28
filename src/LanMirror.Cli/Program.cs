@@ -1,0 +1,95 @@
+// Headless LanMirror: shares paths over HTTP and FTP without the GUI (works on Windows, Linux and macOS).
+// Usage: lanmirror [--http 8080] [--ftp 2121] [--bind *] [--lang en|ru] [--user u --password p] <path> [<path> ...]
+//        A path can be given as "virtual/folder=C:\real\path" to put it into a virtual folder.
+using LanMirror.Core.Models;
+using LanMirror.Core.Services;
+
+var settings = new ServerSettings();
+var roots = new List<ShareNode>();
+
+for (int i = 0; i < args.Length; i++)
+{
+    string a = args[i];
+    string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"Missing value for {a}");
+    switch (a)
+    {
+        case "--http": settings.HttpPort = int.Parse(Next()); break;
+        case "--ftp": settings.FtpPort = int.Parse(Next()); break;
+        case "--no-http": settings.HttpEnabled = false; break;
+        case "--no-ftp": settings.FtpEnabled = false; break;
+        case "--bind": settings.BindAddress = Next(); break;
+        case "--name": settings.ServerName = Next(); break;
+        case "--lang": WebText.Language = Next(); break;
+        case "--user": settings.HttpUser = settings.FtpUser = Next(); break;
+        case "--password":
+            settings.HttpPassword = settings.FtpPassword = Next();
+            settings.HttpRequireAuth = true;
+            settings.FtpAllowAnonymous = false;
+            break;
+        case "--limit": settings.SpeedLimitPerConnectionKBps = int.Parse(Next()); break;
+        case "--total-limit": settings.SpeedLimitTotalKBps = int.Parse(Next()); break;
+        case "--pasv": var r = Next().Split('-'); settings.FtpPassivePortMin = int.Parse(r[0]); settings.FtpPassivePortMax = int.Parse(r[1]); break;
+        case "--hidden": settings.ShowHiddenFiles = true; break;
+        case "-h" or "--help":
+            Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--bind *] [--lang en|ru] [--user u --password p] [--limit KBps] [--pasv 50000-50100] [virtual/dir=]<path> ...");
+            return 0;
+        default: AddPath(a); break;
+    }
+}
+
+if (roots.Count == 0) AddPath(Environment.CurrentDirectory);
+
+await using var host = new ServerHost();
+host.LogWritten += e => Console.WriteLine($"{e.Time:HH:mm:ss} [{e.Source}] {e.Level,-7} {e.Client,-15} {e.Message}");
+host.ApplySettings(settings);
+host.UpdateShares(roots);
+await host.StartAsync();
+
+foreach (var h in NetworkInfo.GetReachableHosts(settings.BindAddress))
+{
+    if (host.HttpState == ServerState.Running) Console.WriteLine($"  http://{h}:{settings.HttpPort}/");
+    if (host.FtpState == ServerState.Running) Console.WriteLine($"  ftp://{h}:{settings.FtpPort}/");
+}
+if (!host.IsAnyRunning) return 1;
+
+var done = new TaskCompletionSource();
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.TrySetResult(); };
+using var sigterm = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+    System.Runtime.InteropServices.PosixSignal.SIGTERM, ctx => { ctx.Cancel = true; done.TrySetResult(); });
+await done.Task;
+return 0;
+
+void AddPath(string spec)
+{
+    string? virtualDir = null;
+    string path = spec;
+    int eq = spec.IndexOf('=');
+    if (eq > 0 && !File.Exists(spec) && !Directory.Exists(spec))
+    {
+        virtualDir = spec[..eq];
+        path = spec[(eq + 1)..];
+    }
+    if (!File.Exists(path) && !Directory.Exists(path))
+    {
+        Console.Error.WriteLine($"Not found: {path}");
+        return;
+    }
+
+    var list = roots;
+    if (virtualDir is not null)
+    {
+        foreach (var seg in virtualDir.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var folder = list.FirstOrDefault(n => n.Kind == ShareNodeKind.VirtualFolder && n.Name.Equals(seg, StringComparison.OrdinalIgnoreCase));
+            if (folder is null)
+            {
+                folder = ShareNode.CreateVirtualFolder(seg);
+                list.Add(folder);
+            }
+            list = folder.Children;
+        }
+    }
+    var node = ShareNode.FromPath(path);
+    node.Name = NameRules.MakeUnique(node.Name, list.Select(n => n.Name));
+    list.Add(node);
+}

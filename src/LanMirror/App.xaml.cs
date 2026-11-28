@@ -1,0 +1,185 @@
+using System.Windows;
+using System.Windows.Threading;
+using LanMirror.Core.Services;
+using LanMirror.Localization;
+using LanMirror.Services;
+using LanMirror.ViewModels;
+using LanMirror.Views;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
+
+namespace LanMirror;
+
+public partial class App : Application
+{
+    private SingleInstance? _singleInstance;
+    private MainWindow? _window;
+    private bool _exiting;
+
+    public static ConfigStore Config { get; private set; } = null!;
+    public static ServerHost Host { get; private set; } = null!;
+    public static LogStore Log { get; private set; } = null!;
+    public static TrayIcon? Tray { get; private set; }
+    public static ISnackbarService Snackbar { get; } = new SnackbarService();
+
+    public static DashboardViewModel DashboardVm { get; private set; } = null!;
+    public static SharesViewModel SharesVm { get; private set; } = null!;
+    public static LogViewModel LogVm { get; private set; } = null!;
+    public static SettingsViewModel SettingsVm { get; private set; } = null!;
+
+    public static new App Current => (App)Application.Current;
+
+    public bool IsExiting => _exiting;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        TaskScheduler.UnobservedTaskException += (_, args) => args.SetObserved();
+
+        _singleInstance = new SingleInstance();
+        if (!_singleInstance.TryAcquire())
+        {
+            Shutdown();
+            return;
+        }
+
+        Config = new ConfigStore();
+        Config.Load();
+        var cfg = Config.Config;
+
+        Loc.Apply(cfg.App.Language);
+        ThemeService.Apply(cfg.App.Theme);
+
+        Log = new LogStore(Config);
+        Host = new ServerHost();
+        Host.LogWritten += Log.Add;
+        Host.ApplySettings(cfg.Server);
+        Host.UpdateShares(cfg.Shares);
+        AutostartService.Repair(cfg.App.StartWithWindows);
+
+        DashboardVm = new DashboardViewModel();
+        SharesVm = new SharesViewModel();
+        LogVm = new LogViewModel();
+        SettingsVm = new SettingsViewModel();
+
+        Tray = new TrayIcon(ShowMainWindow, () => _ = ToggleServersAsync(), DashboardVm.OpenFirstHttpUrl, DashboardVm.CopyFirstHttpUrl, () => _ = ExitAsync())
+        {
+            Visible = true,
+        };
+        Host.StateChanged += (_, _) => { if (!_exiting) Dispatcher.BeginInvoke(UpdateTray); };
+        Loc.LanguageChanged += (_, _) => UpdateTray();
+
+        _window = new MainWindow();
+        MainWindow = _window;
+
+        bool startHidden = cfg.App.StartMinimized || e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
+        if (startHidden)
+        {
+            if (cfg.App.ShowNotifications)
+                Tray.ShowBalloon("LanMirror", Loc.T("Tray_RunningHint"));
+        }
+        else
+        {
+            _window.Show();
+        }
+
+        _singleInstance.OnActivationRequested(() => Dispatcher.BeginInvoke(ShowMainWindow));
+
+        Log.Add(LogLevel.Info, Loc.F("Log_AppStarted", typeof(App).Assembly.GetName().Version?.ToString(3)));
+        if (cfg.App.StartServersOnLaunch) await Host.StartAsync();
+        UpdateTray();
+    }
+
+    public void ShowMainWindow()
+    {
+        if (_window is null || _exiting) return;
+        if (!_window.IsVisible) _window.Show();
+        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+        _window.Activate();
+        // Bring to front even if another app has focus.
+        _window.Topmost = true;
+        _window.Topmost = false;
+        _window.Focus();
+    }
+
+    public async Task ToggleServersAsync()
+    {
+        if (Host.IsAnyRunning) await Host.StopAsync();
+        else await Host.StartAsync();
+    }
+
+    public async Task ExitAsync()
+    {
+        if (_exiting) return;
+        _exiting = true;
+
+        try
+        {
+            _window?.RememberSize();
+            Config.Save();
+            Tray?.Dispose();
+            _window?.Hide();
+            var stop = Host.StopAsync();
+            await Task.WhenAny(stop, Task.Delay(TimeSpan.FromSeconds(5)));
+        }
+        catch
+        {
+            // Exit anyway.
+        }
+        finally
+        {
+            _singleInstance?.Dispose();
+            Shutdown();
+        }
+    }
+
+    private void UpdateTray()
+    {
+        if (Tray is null || _exiting) return;
+        var s = Host.Settings;
+        string http = Host.HttpState == ServerState.Running ? $"HTTP :{s.HttpPort}" : "HTTP —";
+        string ftp = Host.FtpState == ServerState.Running ? $"FTP :{s.FtpPort}" : "FTP —";
+        string state = Host.IsAnyRunning ? Loc.T("Status_Running") : Loc.T("Status_Stopped");
+        Tray.Update(Host.IsAnyRunning, Host.HttpState == ServerState.Running, $"LanMirror — {state}\n{http} · {ftp}");
+    }
+
+    /// <summary>Shows a short message: snackbar if the window is visible, otherwise a tray balloon.</summary>
+    public static void Notify(string title, string message, ControlAppearance appearance = ControlAppearance.Success, SymbolRegular icon = SymbolRegular.Checkmark24)
+    {
+        try
+        {
+            var window = Current?._window;
+            if (window is { IsVisible: true })
+            {
+                Snackbar.Show(title, message, appearance, new SymbolIcon(icon, 20), TimeSpan.FromSeconds(3));
+            }
+            else if (Config?.Config.App.ShowNotifications == true)
+            {
+                Tray?.ShowBalloon(title, message);
+            }
+        }
+        catch
+        {
+            // Notifications are best-effort.
+        }
+    }
+
+    public static void ReportError(Exception ex, bool silent = false)
+    {
+        try
+        {
+            Log?.Add(LogLevel.Error, ex.Message);
+            if (!silent) Notify(Loc.T("Common_Error"), ex.Message, ControlAppearance.Danger, SymbolRegular.ErrorCircle24);
+        }
+        catch
+        {
+        }
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        ReportError(e.Exception);
+        e.Handled = true;
+    }
+}
