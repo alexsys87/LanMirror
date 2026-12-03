@@ -286,20 +286,20 @@
 
   <!-- SFTP -->
   <sys:String x:Key="Dash_SftpAnonymous">Anonymous access, read-only.</sys:String>
-  <sys:String x:Key="Dash_SftpUser">Login {0}, read-only.</sys:String>
-  <sys:String x:Key="Dash_SftpUserWrite">Login {0}, read and write.</sys:String>
-  <sys:String x:Key="Dash_SftpHostKey">Host key:</sys:String>
-  <sys:String x:Key="Dash_SftpHint">Encrypted access for WinSCP, FileZilla, Total Commander, rclone and sftp. On the first connection the client shows the host key: it must match the one above.</sys:String>
+  <sys:String x:Key="Dash_SftpUser">Log in with user name and password: {0}, read-only.</sys:String>
+  <sys:String x:Key="Dash_SftpUserWrite">Log in with user name and password: {0}, read and write.</sys:String>
+  <sys:String x:Key="Dash_SftpHostKey">Server fingerprint:</sys:String>
+  <sys:String x:Key="Dash_SftpHint">Encrypted access for WinSCP, FileZilla, Total Commander, rclone and sftp: give the user name and password, no SSH keys needed. On the first connection the client shows the server fingerprint: it must match the one above.</sys:String>
   <sys:String x:Key="Qr_SftpNote">Open sftp:// in an SFTP app on the phone (for example a file manager with SFTP).</sys:String>
   <sys:String x:Key="Settings_Sftp">SFTP server</sys:String>
   <sys:String x:Key="Settings_SftpDesc">File transfer over SSH: encrypted, with resume, for WinSCP, FileZilla, rclone and sftp. Off by default.</sys:String>
   <sys:String x:Key="Settings_SftpPortDesc">Default 2222. The standard port 22 may be taken by the SSH server of Windows.</sys:String>
-  <sys:String x:Key="Settings_SftpUserDesc">Account for SFTP; public keys are not supported.</sys:String>
+  <sys:String x:Key="Settings_SftpUserDesc">User name and password for SFTP (password and keyboard-interactive login). No SSH keys are needed to log in.</sys:String>
   <sys:String x:Key="Settings_SftpWrite">Changes over SFTP</sys:String>
   <sys:String x:Key="Settings_SftpWriteDesc">Allow uploading, replacing, deleting and renaming files and folders inside the shared folders on disk. Only the user with the password can do it; the shared entries themselves cannot be changed.</sys:String>
   <sys:String x:Key="Settings_SftpAnonymousDesc">Any user name and password log in, read-only. The user above still needs the password.</sys:String>
   <sys:String x:Key="Settings_SftpNoPassword">Changes are on but there is no password: anyone who knows the user name can change the files.</sys:String>
   <sys:String x:Key="Settings_SftpPortEqual">SFTP cannot use the port of HTTP or FTP.</sys:String>
-  <sys:String x:Key="Settings_SftpHostKey">Host key</sys:String>
-  <sys:String x:Key="Settings_SftpHostKeyDesc">Fingerprint of this server; compare it with the one the client shows on the first connection.</sys:String>
+  <sys:String x:Key="Settings_SftpHostKey">Server fingerprint</sys:String>
+  <sys:String x:Key="Settings_SftpHostKeyDesc">Not used to log in: clients check with it that they reached this computer. Compare it with the one the client shows on the first connection.</sys:String>
 </ResourceDictionary>

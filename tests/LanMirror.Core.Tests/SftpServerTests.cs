@@ -117,6 +117,39 @@ public sealed class SftpServerTests
         Assert.True(File.Exists(Path.Combine(server.PubPath, "new.txt")));
     }
 
+    [Theory]
+    [InlineData("secret", true)]
+    [InlineData("wrong", false)]
+    public async Task Password_is_also_asked_with_keyboard_interactive(string password, bool ok)
+    {
+        // PuTTY, WinSCP and many mobile apps ask for the password this way rather than with "password".
+        await using var server = await StartAsync();
+        var prompts = new List<string>();
+        var method = new KeyboardInteractiveAuthenticationMethod("user");
+        method.AuthenticationPrompt += (_, e) =>
+        {
+            foreach (var prompt in e.Prompts)
+            {
+                lock (prompts) prompts.Add(prompt.Request);
+                Assert.False(prompt.IsEchoed);
+                prompt.Response = password;
+            }
+        };
+        var info = new ConnectionInfo("127.0.0.1", server.Settings.SftpPort, "user", method) { Timeout = TimeSpan.FromSeconds(30) };
+        using var client = new SftpClient(info) { OperationTimeout = TimeSpan.FromSeconds(30) };
+
+        if (ok)
+        {
+            client.Connect();
+            Assert.Equal(TestServer.HelloContent, ReadText(client, "/pub/hello.txt"));
+        }
+        else
+        {
+            Assert.Throws<SshAuthenticationException>(client.Connect);
+        }
+        lock (prompts) Assert.Contains("Password: ", prompts);
+    }
+
     [Fact]
     public async Task Empty_password_works_when_none_is_set()
     {

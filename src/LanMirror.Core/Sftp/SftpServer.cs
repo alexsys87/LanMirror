@@ -55,6 +55,8 @@ public sealed class SftpServer : IAsyncDisposable
         config.AuthenticationMethods.Clear();
         config.AuthenticationMethods.Add(AuthenticationMethods.None); // anonymous login, and the list of methods
         config.AuthenticationMethods.Add(AuthenticationMethods.Password);
+        // Some clients (PuTTY, mobile apps) ask for the password this way.
+        config.AuthenticationMethods.Add(AuthenticationMethods.KeyboardInteractive);
         config.ProtocolExtensions.Remove(SshProtocolExtensionNames.OpenChannelRequest);
         config.MaxClientAuthenticationAttempts = 5;
         return config;
@@ -253,17 +255,34 @@ public sealed class SftpServer : IAsyncDisposable
                     return anonymousOk ? LoggedIn(user, anonymous: true) : null; // a client asks for the methods
 
                 case SshAuthenticationType.ClientPassword:
-                    if (isConfiguredUser && HttpFileServer.SecureEquals(e.Password ?? "", s.SftpPassword))
-                        return LoggedIn(user, anonymous: false);
-                    if (anonymousOk) return LoggedIn(user, anonymous: true);
+                    return await CheckPasswordAsync(e, user, e.Password ?? "", isConfiguredUser, anonymousOk).ConfigureAwait(false);
 
-                    Host.Write("SFTP", LogLevel.Warning, Client, Ru ? $"Неудачный вход: «{user}»" : $"Failed login for '{user}'");
-                    await Task.Delay(1000, e.Cancellation).ConfigureAwait(false);
-                    return null;
+                case SshAuthenticationType.ClientInteractive:
+                    if (e.InfoResponse is null)
+                    {
+                        // First round: ask the client for the password, as "ssh" does with a password prompt.
+                        var request = new AuthenticationInfoRequestMessage("LanMirror");
+                        request.AddPrompt("Password: ", false);
+                        e.InfoRequest = request;
+                        return null;
+                    }
+                    string answer = e.InfoResponse.Responses.Count > 0 ? e.InfoResponse.Responses[0] ?? "" : "";
+                    return await CheckPasswordAsync(e, user, answer, isConfiguredUser, anonymousOk).ConfigureAwait(false);
 
                 default:
                     return null; // public keys are not supported
             }
+        }
+
+        private async Task<ClaimsPrincipal?> CheckPasswordAsync(SshAuthenticatingEventArgs e, string user, string password, bool isConfiguredUser, bool anonymousOk)
+        {
+            if (isConfiguredUser && HttpFileServer.SecureEquals(password, Host.Settings.SftpPassword))
+                return LoggedIn(user, anonymous: false);
+            if (anonymousOk) return LoggedIn(user, anonymous: true);
+
+            Host.Write("SFTP", LogLevel.Warning, Client, Ru ? $"Неудачный вход: «{user}»" : $"Failed login for '{user}'");
+            await Task.Delay(1000, e.Cancellation).ConfigureAwait(false);
+            return null;
         }
 
         private ClaimsPrincipal LoggedIn(string user, bool anonymous)

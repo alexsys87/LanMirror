@@ -658,7 +658,7 @@
             IsIndeterminate="{Binding Updates.IsProgressIndeterminate}"
             Maximum="100"
             Visibility="{Binding Updates.IsBusy, Converter={StaticResource BoolToVisibility}}"
-            Value="{Binding Updates.Progress}"
+            Value="{Binding Updates.Progress, Mode=OneWay}"
           />
           <WrapPanel Margin="0,8,0,0">
             <ui:Button
