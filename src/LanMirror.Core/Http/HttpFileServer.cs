@@ -324,7 +324,13 @@ public sealed class HttpFileServer : IAsyncDisposable
             BandwidthLimiter.FromKBps(s.SpeedLimitPerConnectionKBps), _host.GlobalLimiter, ctx.RequestAborted);
         try
         {
+            // .NET 10 can write the ZIP central directory asynchronously; .NET 8 has only Dispose()
+            // (allowed by AllowSynchronousIO above).
+#if NET10_0_OR_GREATER
             await using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: Encoding.UTF8))
+#else
+            using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: Encoding.UTF8))
+#endif
             {
                 foreach (var (rel, item) in _host.Vfs.Walk(dir))
                 {

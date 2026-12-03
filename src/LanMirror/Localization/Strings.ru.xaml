@@ -224,4 +224,32 @@
   <sys:String x:Key="About_DataFolder">Настройки:</sys:String>
   <sys:String x:Key="About_DataPortable">{0} (переносной режим)</sys:String>
   <sys:String x:Key="About_Library">Сделано на WPF-UI</sys:String>
+  <sys:String x:Key="Update_Section">Обновления</sys:String>
+  <sys:String x:Key="Update_Title">Обновления LanMirror</sys:String>
+  <sys:String x:Key="Update_Check">Проверить обновления</sys:String>
+  <sys:String x:Key="Update_Checking">Поиск новой версии на GitHub…</sys:String>
+  <sys:String x:Key="Update_UpToDate">Установлена последняя версия ({0}).</sys:String>
+  <sys:String x:Key="Update_Available">Доступна версия {0} ({1}).</sys:String>
+  <sys:String x:Key="Update_AvailableNoAsset">Доступна версия {0}, но в ней нет файла «{1}» для этой сборки. Откройте страницу релиза, чтобы выбрать файл.</sys:String>
+  <sys:String x:Key="Update_Prerelease">предварительная</sys:String>
+  <sys:String x:Key="Update_CheckFailed">Не удалось проверить обновления: {0}</sys:String>
+  <sys:String x:Key="Update_Download">Скачать</sys:String>
+  <sys:String x:Key="Update_Downloading">Загрузка {0}…</sys:String>
+  <sys:String x:Key="Update_DownloadingProgress">Загрузка {0}: {1} из {2}</sys:String>
+  <sys:String x:Key="Update_DownloadFailed">Не удалось скачать обновление: {0}</sys:String>
+  <sys:String x:Key="Update_Cancelled">Отменено.</sys:String>
+  <sys:String x:Key="Update_DownloadedInstaller">Установщик скачан, SHA-256 проверена: {0}</sys:String>
+  <sys:String x:Key="Update_DownloadedArchive" xml:space="preserve">Архив скачан, SHA-256 проверена: {0}&#x0a;Закройте LanMirror и распакуйте архив поверх текущей копии.</sys:String>
+  <sys:String x:Key="Update_Install">Установить</sys:String>
+  <sys:String x:Key="Update_InstallConfirmTitle">Установить обновление?</sys:String>
+  <sys:String x:Key="Update_InstallConfirmMessage">LanMirror остановит серверы и закроется, и запустится установщик новой версии.</sys:String>
+  <sys:String x:Key="Update_ShowInFolder">Показать в папке</sys:String>
+  <sys:String x:Key="Update_ReleaseNotes">Что нового</sys:String>
+  <sys:String x:Key="Update_CheckAutomatically">Проверять обновления при запуске</sys:String>
+  <sys:String x:Key="Update_CheckAutomaticallyDesc">Не чаще раза в сутки LanMirror спрашивает у GitHub, вышел ли новый релиз. Без вашего согласия ничего не скачивается.</sys:String>
+  <sys:String x:Key="Update_IncludePrereleases">Предлагать предварительные версии</sys:String>
+  <sys:String x:Key="Update_IncludePrereleasesDesc">Предлагать и релизы, отмеченные на GitHub как предварительные. Они могут быть менее стабильны.</sys:String>
+  <sys:String x:Key="Update_Notification">Доступна версия LanMirror {0}. Скачать её можно в «Настройки → Обновления».</sys:String>
+  <sys:String x:Key="Update_Log_Found">Доступна новая версия: {0}</sys:String>
+  <sys:String x:Key="Update_Log_Downloaded">Обновление скачано: {0}</sys:String>
 </ResourceDictionary>

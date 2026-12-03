@@ -224,4 +224,32 @@
   <sys:String x:Key="About_DataFolder">Settings:</sys:String>
   <sys:String x:Key="About_DataPortable">{0} (portable mode)</sys:String>
   <sys:String x:Key="About_Library">Built with WPF-UI</sys:String>
+  <sys:String x:Key="Update_Section">Updates</sys:String>
+  <sys:String x:Key="Update_Title">LanMirror updates</sys:String>
+  <sys:String x:Key="Update_Check">Check for updates</sys:String>
+  <sys:String x:Key="Update_Checking">Checking GitHub for a new version…</sys:String>
+  <sys:String x:Key="Update_UpToDate">You have the latest version ({0}).</sys:String>
+  <sys:String x:Key="Update_Available">Version {0} is available ({1}).</sys:String>
+  <sys:String x:Key="Update_AvailableNoAsset">Version {0} is available, but it has no “{1}” file for this build. Open the release page to choose a file.</sys:String>
+  <sys:String x:Key="Update_Prerelease">pre-release</sys:String>
+  <sys:String x:Key="Update_CheckFailed">Could not check for updates: {0}</sys:String>
+  <sys:String x:Key="Update_Download">Download</sys:String>
+  <sys:String x:Key="Update_Downloading">Downloading {0}…</sys:String>
+  <sys:String x:Key="Update_DownloadingProgress">Downloading {0}: {1} of {2}</sys:String>
+  <sys:String x:Key="Update_DownloadFailed">Could not download the update: {0}</sys:String>
+  <sys:String x:Key="Update_Cancelled">Cancelled.</sys:String>
+  <sys:String x:Key="Update_DownloadedInstaller">The installer is downloaded and its SHA-256 checked: {0}</sys:String>
+  <sys:String x:Key="Update_DownloadedArchive" xml:space="preserve">The archive is downloaded and its SHA-256 checked: {0}&#x0a;Exit LanMirror and unpack the archive over the current copy.</sys:String>
+  <sys:String x:Key="Update_Install">Install</sys:String>
+  <sys:String x:Key="Update_InstallConfirmTitle">Install the update?</sys:String>
+  <sys:String x:Key="Update_InstallConfirmMessage">LanMirror will stop the servers and close, and the installer of the new version will start.</sys:String>
+  <sys:String x:Key="Update_ShowInFolder">Show in folder</sys:String>
+  <sys:String x:Key="Update_ReleaseNotes">What’s new</sys:String>
+  <sys:String x:Key="Update_CheckAutomatically">Check for updates at startup</sys:String>
+  <sys:String x:Key="Update_CheckAutomaticallyDesc">At most once a day LanMirror asks GitHub whether a new release is out. Nothing is downloaded without your consent.</sys:String>
+  <sys:String x:Key="Update_IncludePrereleases">Offer pre-release versions</sys:String>
+  <sys:String x:Key="Update_IncludePrereleasesDesc">Also offer releases marked on GitHub as pre-release. They may be less stable.</sys:String>
+  <sys:String x:Key="Update_Notification">LanMirror {0} is available. Open Settings → Updates to download it.</sys:String>
+  <sys:String x:Key="Update_Log_Found">New version available: {0}</sys:String>
+  <sys:String x:Key="Update_Log_Downloaded">Update downloaded: {0}</sys:String>
 </ResourceDictionary>

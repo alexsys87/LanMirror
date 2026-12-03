@@ -54,7 +54,17 @@
           Content="{DynamicResource Nav_Settings}"
           Icon="{ui:SymbolIcon Settings24}"
           TargetPageType="{x:Type pages:SettingsPage}"
-        />
+        >
+          <!-- Shown while a newer release is available (see UpdateService). -->
+          <ui:NavigationViewItem.InfoBadge>
+            <ui:InfoBadge
+              x:Name="UpdateBadge"
+              Severity="Attention"
+              Style="{DynamicResource DotInfoBadgeStyle}"
+              Visibility="Collapsed"
+            />
+          </ui:NavigationViewItem.InfoBadge>
+        </ui:NavigationViewItem>
       </ui:NavigationView.FooterMenuItems>
       <ui:NavigationView.ContentOverlay>
         <Grid>

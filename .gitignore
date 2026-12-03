@@ -4,3 +4,7 @@ obj/
 *.user
 FodyWeavers.xsd
 __pycache__/
+publish/
+artifacts/
+release/
+test-results/

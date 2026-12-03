@@ -2,24 +2,16 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFrameworks>net8.0-windows;net10.0-windows</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <!-- Only for the tray icon (System.Windows.Forms.NotifyIcon). The tray menu itself is WPF / WPF-UI. -->
     <UseWindowsForms>true</UseWindowsForms>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>LanMirror</RootNamespace>
     <AssemblyName>LanMirror</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Product>LanMirror</Product>
     <Description>Share files and folders over HTTP and FTP</Description>
-    <Version>1.0.0</Version>
-    <Copyright>LanMirror</Copyright>
     <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
-    <!-- Allows "dotnet build" of this project on non-Windows machines (CI). -->
-    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,7 +22,6 @@
 
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.3.0" />
-    <!-- DPAPI for stored passwords -->
   </ItemGroup>
 
   <ItemGroup>

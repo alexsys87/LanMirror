@@ -21,6 +21,7 @@ public partial class App : Application
     public static LogStore Log { get; private set; } = null!;
     public static TrayIcon? Tray { get; private set; }
     public static ISnackbarService Snackbar { get; } = new SnackbarService();
+    public static UpdateService Updates { get; private set; } = null!;
 
     public static DashboardViewModel DashboardVm { get; private set; } = null!;
     public static SharesViewModel SharesVm { get; private set; } = null!;
@@ -58,6 +59,9 @@ public partial class App : Application
         Host.UpdateShares(cfg.Shares);
         AutostartService.Repair(cfg.App.StartWithWindows);
 
+        Updates = new UpdateService();
+        Updates.UpdateFound += (_, _) => OnUpdateFound();
+
         DashboardVm = new DashboardViewModel();
         SharesVm = new SharesViewModel();
         LogVm = new LogViewModel();
@@ -89,6 +93,19 @@ public partial class App : Application
         Log.Add(LogLevel.Info, Loc.F("Log_AppStarted", typeof(App).Assembly.GetName().Version?.ToString(3)));
         if (cfg.App.StartServersOnLaunch) await Host.StartAsync();
         UpdateTray();
+
+        // Silent: a failed check only goes to the log; at most about once a day.
+        _ = Updates.CheckOnStartupAsync();
+    }
+
+    /// <summary>Announces a newer release once per version (snackbar or tray balloon).</summary>
+    private void OnUpdateFound()
+    {
+        if (Updates.LastCheck?.Latest is not { } release || _exiting) return;
+        if (string.Equals(Config.Config.App.AnnouncedUpdate, release.TagName, StringComparison.OrdinalIgnoreCase)) return;
+        Config.Config.App.AnnouncedUpdate = release.TagName;
+        Config.SaveSoon();
+        Notify(Loc.T("Update_Section"), Loc.F("Update_Notification", release.TagName), ControlAppearance.Info, SymbolRegular.ArrowSyncCircle24);
     }
 
     public void ShowMainWindow()
@@ -116,6 +133,7 @@ public partial class App : Application
 
         try
         {
+            Updates?.Cancel();
             _window?.RememberSize();
             Config.Save();
             Tray?.Dispose();
