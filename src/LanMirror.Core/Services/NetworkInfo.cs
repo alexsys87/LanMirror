@@ -107,4 +107,43 @@ public static class NetworkInfo
         if (string.IsNullOrWhiteSpace(bindAddress) || bindAddress == "*") return null;
         return IPAddress.TryParse(bindAddress.Trim('[', ']'), out var ip) ? ip : IPAddress.Any;
     }
+
+    /// <summary>
+    /// Starts listening on <paramref name="port"/>: "*" listens on IPv4 and IPv6 (IPv4 only where IPv6 is off).
+    /// </summary>
+    internal static TcpListener StartListener(string bindAddress, int port)
+    {
+        var ip = ParseBind(bindAddress);
+        TcpListener listener;
+        if (ip is null)
+        {
+            try
+            {
+                if (!Socket.OSSupportsIPv6) throw new SocketException((int)SocketError.AddressFamilyNotSupported);
+                listener = new TcpListener(IPAddress.IPv6Any, port);
+                listener.Server.DualMode = true;
+            }
+            catch (SocketException)
+            {
+                listener = new TcpListener(IPAddress.Any, port);
+            }
+        }
+        else
+        {
+            listener = new TcpListener(ip, port);
+        }
+
+        try
+        {
+            listener.Start(128);
+        }
+        catch (SocketException) when (ip is null && Socket.OSSupportsIPv4)
+        {
+            // IPv6 disabled on this machine — fall back to IPv4 only.
+            listener = new TcpListener(IPAddress.Any, port);
+            listener.Start(128);
+        }
+
+        return listener;
+    }
 }

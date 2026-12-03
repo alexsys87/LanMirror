@@ -1,5 +1,5 @@
-// Headless LanMirror: shares paths over HTTP and FTP without the GUI (works on Windows, Linux and macOS).
-// Usage: lanmirror [--http 8080] [--ftp 2121] [--bind *] [--lang en|ru] [--user u --password p] [--upload] <path> [<path> ...]
+// Headless LanMirror: shares paths over HTTP, FTP and SFTP without the GUI (works on Windows, Linux and macOS).
+// Usage: lanmirror [--http 8080] [--ftp 2121] [--sftp] [--bind *] [--lang en|ru] [--user u --password p] [--upload] <path> [<path> ...]
 //        Without paths the current folder is shared.
 //        A path can be given as "virtual/folder=C:\real\path" to put it into a virtual folder.
 using LanMirror.Core.Models;
@@ -9,6 +9,8 @@ var settings = new ServerSettings();
 var roots = new List<ShareNode>();
 bool pathsGiven = false;
 bool showQr = false;
+bool passwordGiven = false;
+string? sftpKey = DefaultSftpKey();
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -23,9 +25,10 @@ for (int i = 0; i < args.Length; i++)
         case "--bind": settings.BindAddress = Next(); break;
         case "--name": settings.ServerName = Next(); break;
         case "--lang": WebText.Language = Next(); break;
-        case "--user": settings.HttpUser = settings.FtpUser = Next(); break;
+        case "--user": settings.HttpUser = settings.FtpUser = settings.SftpUser = Next(); break;
         case "--password":
-            settings.HttpPassword = settings.FtpPassword = Next();
+            settings.HttpPassword = settings.FtpPassword = settings.SftpPassword = Next();
+            passwordGiven = true;
             settings.HttpRequireAuth = true;
             settings.FtpAllowAnonymous = false;
             break;
@@ -52,11 +55,16 @@ for (int i = 0; i < args.Length; i++)
             if (invalid.Count > 0) throw new ArgumentException($"Not an address or subnet: {string.Join(", ", invalid)}");
             break;
         case "--webdav-write": settings.WebDavEnabled = settings.WebDavAllowWrite = true; break;
+        case "--sftp": settings.SftpEnabled = true; break;
+        case "--sftp-port": settings.SftpEnabled = true; settings.SftpPort = int.Parse(Next()); break;
+        case "--sftp-write": settings.SftpEnabled = settings.SftpAllowWrite = true; break;
+        case "--sftp-key": sftpKey = Next(); break;
         case "--qr": showQr = true; break;
         case "-h" or "--help":
             Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--no-http] [--no-ftp] [--bind *] [--name LanMirror] [--lang en|ru] [--user u --password p]");
             Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [--qr]");
             Console.WriteLine("          [--upload] [--max-upload MB] [--webdav] [--webdav-write] [--access local|list|anyone] [--allow list]");
+            Console.WriteLine("          [--sftp] [--sftp-port 2222] [--sftp-write] [--sftp-key file]");
             Console.WriteLine("          [virtual/dir=]<path> ...");
             Console.WriteLine("  --upload          let visitors upload files into the shared folders (HTTP; existing files are never overwritten)");
             Console.WriteLine("  --max-upload MB   largest file that can be uploaded (implies --upload)");
@@ -65,9 +73,23 @@ for (int i = 0; i < args.Length; i++)
             Console.WriteLine("  --access local    who may connect: local = the local network (default), list = only --allow,");
             Console.WriteLine("                    anyone = any address (Internet). This computer is always allowed.");
             Console.WriteLine("  --allow list      addresses and subnets, e.g. \"192.168.1.20,100.64.0.0/10\" (added to local, or the only ones)");
+            Console.WriteLine("  --sftp            SFTP server (SSH), read-only; port 2222 unless --sftp-port is given.");
+            Console.WriteLine("                    Without --password any user name and password log in.");
+            Console.WriteLine("  --sftp-write      SFTP with changes: upload, replace, delete, rename (needs --password)");
+            Console.WriteLine("  --sftp-key file   SSH host key file, created on first start (default: ~/.config/LanMirror/sftp_host_key)");
             return 0;
         default: pathsGiven = true; AddPath(a); break;
     }
+}
+
+if (settings.SftpEnabled && !passwordGiven)
+{
+    if (settings.SftpAllowWrite)
+    {
+        Console.Error.WriteLine("--sftp-write needs --password: without it anyone could change the files.");
+        return 2;
+    }
+    settings.SftpAllowAnonymous = true;
 }
 
 if (!pathsGiven) AddPath(Environment.CurrentDirectory);
@@ -78,7 +100,7 @@ if (roots.Count == 0)
     return 2;
 }
 
-await using var host = new ServerHost();
+await using var host = new ServerHost { SftpHostKeyPath = sftpKey };
 host.LogWritten += e => Console.WriteLine($"{e.Time:HH:mm:ss} [{e.Source}] {e.Level,-7} {e.Client,-15} {e.Message}");
 host.ApplySettings(settings);
 host.UpdateShares(roots);
@@ -89,8 +111,10 @@ foreach (var h in NetworkInfo.GetReachableHosts(settings.BindAddress))
 {
     if (host.HttpState == ServerState.Running) urls.Add($"http://{h}:{settings.HttpPort}/");
     if (host.FtpState == ServerState.Running) urls.Add($"ftp://{h}:{settings.FtpPort}/");
+    if (host.SftpState == ServerState.Running) urls.Add($"sftp://{h}:{settings.SftpPort}/");
 }
 foreach (var url in urls) Console.WriteLine($"  {url}");
+if (host.SftpState == ServerState.Running) Console.WriteLine($"  SFTP host key: {host.SftpFingerprint}");
 if (!host.IsAnyRunning) return 1;
 
 // The first address is the best one to open from a phone (see NetworkInfo.GetReachableHosts).
@@ -108,6 +132,13 @@ using var sigterm = System.Runtime.InteropServices.PosixSignalRegistration.Creat
     System.Runtime.InteropServices.PosixSignal.SIGTERM, ctx => { ctx.Cancel = true; done.TrySetResult(); });
 await done.Task;
 return 0;
+
+// Next to the settings of the user (~/.config on Linux, %AppData% on Windows); none when there is no home folder.
+static string? DefaultSftpKey()
+{
+    string dir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+    return string.IsNullOrEmpty(dir) ? null : Path.Combine(dir, "LanMirror", "sftp_host_key");
+}
 
 void AddPath(string spec)
 {

@@ -24,36 +24,7 @@ public sealed class FtpServer : IAsyncDisposable
     public Task StartAsync(ServerSettings settings)
     {
         Port = settings.FtpPort;
-        var ip = NetworkInfo.ParseBind(settings.BindAddress);
-        TcpListener listener;
-        if (ip is null)
-        {
-            try
-            {
-                if (!Socket.OSSupportsIPv6) throw new SocketException((int)SocketError.AddressFamilyNotSupported);
-                listener = new TcpListener(IPAddress.IPv6Any, settings.FtpPort);
-                listener.Server.DualMode = true;
-            }
-            catch (SocketException)
-            {
-                listener = new TcpListener(IPAddress.Any, settings.FtpPort);
-            }
-        }
-        else
-        {
-            listener = new TcpListener(ip, settings.FtpPort);
-        }
-
-        try
-        {
-            listener.Start(128);
-        }
-        catch (SocketException) when (ip is null && Socket.OSSupportsIPv4)
-        {
-            // IPv6 disabled on this machine — fall back to IPv4 only.
-            listener = new TcpListener(IPAddress.Any, settings.FtpPort);
-            listener.Start(128);
-        }
+        var listener = NetworkInfo.StartListener(settings.BindAddress, settings.FtpPort);
 
         _listener = listener;
         _cts = new CancellationTokenSource();

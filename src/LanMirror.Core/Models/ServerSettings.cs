@@ -2,7 +2,7 @@ using LanMirror.Core.Services;
 
 namespace LanMirror.Core.Models;
 
-/// <summary>Settings that affect the HTTP and FTP servers.</summary>
+/// <summary>Settings that affect the HTTP, FTP and SFTP servers.</summary>
 public sealed class ServerSettings
 {
     // ---- Common -------------------------------------------------------------
@@ -19,7 +19,7 @@ public sealed class ServerSettings
     public bool ShowHiddenFiles { get; set; }
 
     /// <summary>
-    /// Who may connect to the HTTP, WebDAV and FTP servers. The local network by default: a forwarded port does not
+    /// Who may connect to the HTTP, WebDAV, FTP and SFTP servers. The local network by default: a forwarded port does not
     /// open the shares to the whole Internet by accident. This PC itself is always allowed.
     /// </summary>
     public AccessMode Access { get; set; } = AccessMode.LocalNetwork;
@@ -85,6 +85,30 @@ public sealed class ServerSettings
     public int FtpMaxConnections { get; set; } = 50;
     public int FtpIdleTimeoutSeconds { get; set; } = 300;
 
+    // ---- SFTP ---------------------------------------------------------------
+
+    /// <summary>
+    /// SFTP (file transfer over SSH): encrypted access for WinSCP, FileZilla, rclone, ssh/sftp and file managers.
+    /// Off by default. Read-only unless <see cref="SftpAllowWrite"/> is set.
+    /// </summary>
+    public bool SftpEnabled { get; set; }
+
+    public int SftpPort { get; set; } = 2222;
+
+    /// <summary>Any user name and password is accepted, with read-only access.</summary>
+    public bool SftpAllowAnonymous { get; set; }
+
+    public string SftpUser { get; set; } = "user";
+    public string SftpPassword { get; set; } = "";
+
+    /// <summary>
+    /// Lets the user (never an anonymous one) change the shared folders on disk: upload, replace, delete, rename
+    /// files and folders. The shared entries themselves (configured in the program) cannot be changed.
+    /// </summary>
+    public bool SftpAllowWrite { get; set; }
+
+    public int SftpMaxConnections { get; set; } = 50;
+
     public ServerSettings Clone() => (ServerSettings)MemberwiseClone();
 
     /// <summary>True if switching from <paramref name="other"/> to this requires restarting the HTTP server.</summary>
@@ -94,4 +118,8 @@ public sealed class ServerSettings
     /// <summary>True if switching from <paramref name="other"/> to this requires restarting the FTP server.</summary>
     public bool FtpRestartNeeded(ServerSettings other) =>
         BindAddress != other.BindAddress || FtpPort != other.FtpPort;
+
+    /// <summary>True if switching from <paramref name="other"/> to this requires restarting the SFTP server.</summary>
+    public bool SftpRestartNeeded(ServerSettings other) =>
+        BindAddress != other.BindAddress || SftpPort != other.SftpPort;
 }

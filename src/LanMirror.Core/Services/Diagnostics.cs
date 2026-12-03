@@ -18,12 +18,14 @@ public sealed class ServerStats
     private long _requests;
     private int _httpConnections;
     private int _ftpConnections;
+    private int _sftpConnections;
     private int _activeTransfers;
 
     public long BytesSent => Interlocked.Read(ref _bytesSent);
     public long Requests => Interlocked.Read(ref _requests);
     public int HttpConnections => Volatile.Read(ref _httpConnections);
     public int FtpConnections => Volatile.Read(ref _ftpConnections);
+    public int SftpConnections => Volatile.Read(ref _sftpConnections);
     public int ActiveTransfers => Volatile.Read(ref _activeTransfers);
 
     public void AddBytes(long n) => Interlocked.Add(ref _bytesSent, n);
@@ -32,6 +34,8 @@ public sealed class ServerStats
     public void HttpDisconnected() => Interlocked.Decrement(ref _httpConnections);
     public void FtpConnected() => Interlocked.Increment(ref _ftpConnections);
     public void FtpDisconnected() => Interlocked.Decrement(ref _ftpConnections);
+    public void SftpConnected() => Interlocked.Increment(ref _sftpConnections);
+    public void SftpDisconnected() => Interlocked.Decrement(ref _sftpConnections);
     public void TransferStarted() => Interlocked.Increment(ref _activeTransfers);
     public void TransferFinished() => Interlocked.Decrement(ref _activeTransfers);
 

@@ -51,6 +51,7 @@ public partial class QrCodeWindow : FluentWindow
         UrlText.ToolTip = url;
         NoteText.Text = url.StartsWith("ftp:", StringComparison.OrdinalIgnoreCase)
             ? Loc.T("Qr_FtpNote")
+            : url.StartsWith("sftp:", StringComparison.OrdinalIgnoreCase) ? Loc.T("Qr_SftpNote")
             : App.Config.Config.Server.HttpRequireAuth ? Loc.T("Qr_AuthNote") : "";
         NoteText.Visibility = NoteText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }

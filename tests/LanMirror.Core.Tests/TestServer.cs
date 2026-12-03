@@ -49,13 +49,15 @@ internal sealed class TestServer : IAsyncDisposable
             var host = server.Host;
             bool httpOk = !server.Settings.HttpEnabled || host.HttpState == ServerState.Running;
             bool ftpOk = !server.Settings.FtpEnabled || host.FtpState == ServerState.Running;
-            if (httpOk && ftpOk) return server;
+            bool sftpOk = !server.Settings.SftpEnabled || host.SftpState == ServerState.Running;
+            if (httpOk && ftpOk && sftpOk) return server;
 
             await server.DisposeAsync();
             if (attempt == 5)
             {
                 Assert.True(httpOk, host.HttpError);
                 Assert.True(ftpOk, host.FtpError);
+                Assert.True(sftpOk, host.SftpError);
             }
         }
     }
@@ -69,6 +71,7 @@ internal sealed class TestServer : IAsyncDisposable
             BindAddress = "127.0.0.1",
             HttpPort = FreePort(),
             FtpPort = FreePort(),
+            SftpPort = FreePort(),
             // A one-port range: when that port is busy the server lets the OS choose one.
             FtpPassivePortMin = passivePort,
             FtpPassivePortMax = passivePort,
@@ -123,6 +126,15 @@ internal sealed class TestServer : IAsyncDisposable
         BaseAddress = BaseUri,
         Timeout = TimeSpan.FromMinutes(5),
     };
+
+    /// <summary>An SFTP client that trusts any host key (tests that check the key look at it themselves).</summary>
+    public Renci.SshNet.SftpClient CreateSftpClient(string user = "user", string password = "")
+    {
+        var client = new Renci.SshNet.SftpClient("127.0.0.1", Settings.SftpPort, user, password);
+        client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(30);
+        client.OperationTimeout = TimeSpan.FromSeconds(30);
+        return client;
+    }
 
     public static int FreePort()
     {

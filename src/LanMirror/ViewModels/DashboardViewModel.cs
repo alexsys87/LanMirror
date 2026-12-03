@@ -62,6 +62,7 @@ public sealed class DashboardViewModel : ObservableObject
 
     public ObservableCollection<EndpointItem> HttpUrls { get; } = [];
     public ObservableCollection<EndpointItem> FtpUrls { get; } = [];
+    public ObservableCollection<EndpointItem> SftpUrls { get; } = [];
 
     // ---- Overall state --------------------------------------------------------
 
@@ -124,6 +125,41 @@ public sealed class DashboardViewModel : ObservableObject
         }
     }
 
+    // ---- SFTP -----------------------------------------------------------------
+
+    public bool SftpEnabled
+    {
+        get => App.Config.Config.Server.SftpEnabled;
+        set
+        {
+            if (App.Config.Config.Server.SftpEnabled == value) return;
+            App.Config.Config.Server.SftpEnabled = value;
+            App.Host.ApplySettings(App.Config.Config.Server);
+            App.Config.SaveSoon();
+            _ = value ? App.Host.StartSftpAsync() : App.Host.StopSftpAsync();
+            OnPropertyChanged();
+        }
+    }
+
+    public bool SftpRunning => App.Host.SftpState == ServerState.Running;
+    public bool SftpHasError => App.Host.SftpState == ServerState.Error;
+    public string? SftpError => App.Host.SftpError;
+    public string SftpStatus => StateText(App.Host.SftpState);
+    public string SftpPortText => Loc.F("Dash_Port", App.Config.Config.Server.SftpPort);
+
+    public string SftpLoginText
+    {
+        get
+        {
+            var s = App.Config.Config.Server;
+            string user = Loc.F(s.SftpAllowWrite ? "Dash_SftpUserWrite" : "Dash_SftpUser", s.SftpUser);
+            return s.SftpAllowAnonymous ? Loc.T("Dash_SftpAnonymous") + " " + user : user;
+        }
+    }
+
+    /// <summary>The host key fingerprint, known only once the server has run (the key is created then).</summary>
+    public string? SftpFingerprint => SftpRunning ? App.Host.SftpFingerprint : null;
+
     public string HttpLoginText
     {
         get
@@ -135,7 +171,7 @@ public sealed class DashboardViewModel : ObservableObject
 
     // ---- Statistics -------------------------------------------------------------
 
-    public string Connections => (App.Host.Stats.HttpConnections + App.Host.Stats.FtpConnections).ToString();
+    public string Connections => (App.Host.Stats.HttpConnections + App.Host.Stats.FtpConnections + App.Host.Stats.SftpConnections).ToString();
     public string Transfers => App.Host.Stats.ActiveTransfers.ToString();
     public string Requests => App.Host.Stats.Requests.ToString("N0");
     public string BytesSent => Format.Size(App.Host.Stats.BytesSent, Loc.Language);
@@ -168,8 +204,12 @@ public sealed class DashboardViewModel : ObservableObject
 
         HttpUrls.Clear();
         FtpUrls.Clear();
+        SftpUrls.Clear();
+        // The user name in the address saves typing it in WinSCP, FileZilla and the like.
+        string sftpUser = s.SftpAllowAnonymous || string.IsNullOrEmpty(s.SftpUser) ? "" : Uri.EscapeDataString(s.SftpUser) + "@";
         foreach (var h in hosts)
         {
+            SftpUrls.Add(new EndpointItem(s.SftpPort == 22 ? $"sftp://{sftpUser}{h}/" : $"sftp://{sftpUser}{h}:{s.SftpPort}/"));
             HttpUrls.Add(new EndpointItem(s.HttpPort == 80 ? $"http://{h}/" : $"http://{h}:{s.HttpPort}/"));
             FtpUrls.Add(new EndpointItem(s.FtpPort == 21 ? $"ftp://{h}/" : $"ftp://{h}:{s.FtpPort}/"));
         }
@@ -223,7 +263,7 @@ public sealed class DashboardViewModel : ObservableObject
     public void CopyFirstHttpUrl() => Copy(FirstHttpUrl);
 
     /// <summary>
-    /// Addresses of the running servers that another device can open: HTTP first, then FTP. "localhost" is left
+    /// Addresses of the running servers that another device can open: HTTP first, then FTP and SFTP. "localhost" is left
     /// out unless it is the only address (the server listens on 127.0.0.1).
     /// </summary>
     public List<string> ShareableUrls()
@@ -232,6 +272,7 @@ public sealed class DashboardViewModel : ObservableObject
         var urls = new List<string>();
         if (HttpRunning) urls.AddRange(HttpUrls.Select(u => u.Url));
         if (FtpRunning) urls.AddRange(FtpUrls.Select(u => u.Url));
+        if (SftpRunning) urls.AddRange(SftpUrls.Select(u => u.Url));
         var lan = urls.Where(u => !new Uri(u).IsLoopback).ToList();
         return lan.Count > 0 ? lan : urls;
     }

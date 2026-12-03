@@ -261,6 +261,49 @@ public sealed class SettingsViewModel : ObservableObject
         set => SetServer(S.FtpIdleTimeoutSeconds, Clamp(value, 30, 86_400, 300), (s, v) => s.FtpIdleTimeoutSeconds = v);
     }
 
+    // ---- SFTP -----------------------------------------------------------------
+
+    public double? SftpPort
+    {
+        get => S.SftpPort;
+        set => SetServer(S.SftpPort, Clamp(value, 1, 65535, 2222), (s, v) => s.SftpPort = v);
+    }
+
+    public bool SftpAllowWrite
+    {
+        get => S.SftpAllowWrite;
+        set
+        {
+            SetServer(S.SftpAllowWrite, value, (s, v) => s.SftpAllowWrite = v);
+            OnPropertyChanged(nameof(SftpWarning));
+        }
+    }
+
+    public bool SftpAllowAnonymous { get => S.SftpAllowAnonymous; set => SetServer(S.SftpAllowAnonymous, value, (s, v) => s.SftpAllowAnonymous = v); }
+    public string SftpUser { get => S.SftpUser; set => SetServer(S.SftpUser, value?.Trim() ?? "", (s, v) => s.SftpUser = v); }
+
+    public string SftpPassword
+    {
+        get => S.SftpPassword;
+        set
+        {
+            SetServer(S.SftpPassword, value ?? "", (s, v) => s.SftpPassword = v);
+            OnPropertyChanged(nameof(SftpWarning));
+        }
+    }
+
+    public double? SftpMaxConnections
+    {
+        get => S.SftpMaxConnections;
+        set => SetServer(S.SftpMaxConnections, Clamp(value, 1, 10_000, 50), (s, v) => s.SftpMaxConnections = v);
+    }
+
+    /// <summary>Changes are allowed but anyone who knows the user name could make them.</summary>
+    public string? SftpWarning => S.SftpAllowWrite && string.IsNullOrEmpty(S.SftpPassword) ? Loc.T("Settings_SftpNoPassword") : null;
+
+    /// <summary>Fingerprint of the host key; the key is created on first use.</summary>
+    public string SftpFingerprint => App.Host.SftpFingerprint;
+
     // ---- Validation / info ------------------------------------------------------------
 
     public string? PortWarning
@@ -268,9 +311,11 @@ public sealed class SettingsViewModel : ObservableObject
         get
         {
             if (S.HttpPort == S.FtpPort) return Loc.T("Settings_PortsEqual");
+            if (S.SftpEnabled && (S.SftpPort == S.HttpPort || S.SftpPort == S.FtpPort)) return Loc.T("Settings_SftpPortEqual");
             if (S.FtpPassivePortMin > S.FtpPassivePortMax) return Loc.T("Settings_PassiveRangeInvalid");
             if (S.FtpPort >= S.FtpPassivePortMin && S.FtpPort <= S.FtpPassivePortMax) return Loc.T("Settings_FtpPortInRange");
             if (S.HttpPort >= S.FtpPassivePortMin && S.HttpPort <= S.FtpPassivePortMax) return Loc.T("Settings_FtpPortInRange");
+            if (S.SftpEnabled && S.SftpPort >= S.FtpPassivePortMin && S.SftpPort <= S.FtpPassivePortMax) return Loc.T("Settings_FtpPortInRange");
             return null;
         }
     }

@@ -2,7 +2,9 @@ using System.Net.Sockets;
 using LanMirror.Core.Ftp;
 using LanMirror.Core.Http;
 using LanMirror.Core.Models;
+using LanMirror.Core.Sftp;
 using LanMirror.Core.Vfs;
+using Microsoft.DevTunnels.Ssh.Algorithms;
 
 namespace LanMirror.Core.Services;
 
@@ -14,15 +16,19 @@ public enum ServerState
     Error,
 }
 
-/// <summary>Owns the virtual file system and both servers; the single entry point for the UI.</summary>
+/// <summary>Owns the virtual file system and the servers; the single entry point for the UI.</summary>
 public sealed class ServerHost : IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private HttpFileServer? _http;
     private FtpServer? _ftp;
+    private SftpServer? _sftp;
     private ServerSettings _settings = new();
     private ServerSettings? _httpStartedWith;
     private ServerSettings? _ftpStartedWith;
+    private ServerSettings? _sftpStartedWith;
+    private readonly object _keyLock = new();
+    private IKeyPair? _sftpKey;
 
     public VirtualFileSystem Vfs { get; } = new();
     public ServerStats Stats { get; } = new();
@@ -33,10 +39,35 @@ public sealed class ServerHost : IAsyncDisposable
 
     public ServerState HttpState { get; private set; }
     public ServerState FtpState { get; private set; }
+    public ServerState SftpState { get; private set; }
     public string? HttpError { get; private set; }
     public string? FtpError { get; private set; }
+    public string? SftpError { get; private set; }
 
-    public bool IsAnyRunning => HttpState == ServerState.Running || FtpState == ServerState.Running;
+    public bool IsAnyRunning => HttpState == ServerState.Running || FtpState == ServerState.Running || SftpState == ServerState.Running;
+
+    /// <summary>
+    /// File of the SFTP host key (created on first use). Null keeps the key in memory only: it changes after a
+    /// restart of the program, and clients warn about it.
+    /// </summary>
+    public string? SftpHostKeyPath { get; set; }
+
+    internal IKeyPair SftpHostKey
+    {
+        get
+        {
+            lock (_keyLock)
+            {
+                return _sftpKey ??= Sftp.SftpHostKey.LoadOrCreate(SftpHostKeyPath, m => Write("SFTP", LogLevel.Warning, null, m));
+            }
+        }
+    }
+
+    /// <summary>Fingerprint of the SFTP host key ("SHA256:…"), shown by clients on the first connection.</summary>
+    public string SftpFingerprint => Sftp.SftpHostKey.Fingerprint(SftpHostKey);
+
+    /// <summary>The SFTP host key as a known_hosts line ("ecdsa-sha2-nistp256 AAAA…").</summary>
+    public string SftpPublicKey => Sftp.SftpHostKey.PublicKeyLine(SftpHostKey);
 
     /// <summary>Raised on any thread.</summary>
     public event Action<LogEntry>? LogWritten;
@@ -75,8 +106,10 @@ public sealed class ServerHost : IAsyncDisposable
     public bool RestartRequired =>
         (HttpState == ServerState.Running && _httpStartedWith is not null && Settings.HttpRestartNeeded(_httpStartedWith))
         || (FtpState == ServerState.Running && _ftpStartedWith is not null && Settings.FtpRestartNeeded(_ftpStartedWith))
+        || (SftpState == ServerState.Running && _sftpStartedWith is not null && Settings.SftpRestartNeeded(_sftpStartedWith))
         || (HttpState == ServerState.Running && !Settings.HttpEnabled)
-        || (FtpState == ServerState.Running && !Settings.FtpEnabled);
+        || (FtpState == ServerState.Running && !Settings.FtpEnabled)
+        || (SftpState == ServerState.Running && !Settings.SftpEnabled);
 
     public void UpdateShares(IEnumerable<ShareNode> roots) => Vfs.Update(roots);
 
@@ -89,6 +122,7 @@ public sealed class ServerHost : IAsyncDisposable
         {
             if (Settings.HttpEnabled) await StartHttpCoreAsync().ConfigureAwait(false);
             if (Settings.FtpEnabled) await StartFtpCoreAsync().ConfigureAwait(false);
+            if (Settings.SftpEnabled) await StartSftpCoreAsync().ConfigureAwait(false);
         }
         finally
         {
@@ -103,6 +137,7 @@ public sealed class ServerHost : IAsyncDisposable
         {
             await StopHttpCoreAsync().ConfigureAwait(false);
             await StopFtpCoreAsync().ConfigureAwait(false);
+            await StopSftpCoreAsync().ConfigureAwait(false);
         }
         finally
         {
@@ -120,6 +155,8 @@ public sealed class ServerHost : IAsyncDisposable
     public Task StopHttpAsync() => Locked(StopHttpCoreAsync);
     public Task StartFtpAsync() => Locked(StartFtpCoreAsync);
     public Task StopFtpAsync() => Locked(StopFtpCoreAsync);
+    public Task StartSftpAsync() => Locked(StartSftpCoreAsync);
+    public Task StopSftpAsync() => Locked(StopSftpCoreAsync);
 
     private async Task Locked(Func<Task> action)
     {
@@ -196,6 +233,48 @@ public sealed class ServerHost : IAsyncDisposable
         }
         _ftpStartedWith = null;
         SetFtp(ServerState.Stopped, null);
+    }
+
+    private async Task StartSftpCoreAsync()
+    {
+        if (SftpState == ServerState.Running) return;
+        var s = Settings;
+        SetSftp(ServerState.Starting, null);
+        var server = new SftpServer(this);
+        try
+        {
+            await server.StartAsync(s).ConfigureAwait(false);
+            _sftp = server;
+            _sftpStartedWith = s;
+            SetSftp(ServerState.Running, null);
+            Write("SFTP", LogLevel.Info, null, Messages.Started("SFTP", s.SftpPort) + $" ({SftpFingerprint})");
+        }
+        catch (Exception ex)
+        {
+            await server.DisposeAsync().ConfigureAwait(false);
+            string msg = Messages.Describe(ex, s.SftpPort);
+            SetSftp(ServerState.Error, msg);
+            Write("SFTP", LogLevel.Error, null, msg);
+        }
+    }
+
+    private async Task StopSftpCoreAsync()
+    {
+        var server = Interlocked.Exchange(ref _sftp, null);
+        if (server is not null)
+        {
+            await server.StopAsync().ConfigureAwait(false);
+            Write("SFTP", LogLevel.Info, null, Messages.Stopped("SFTP"));
+        }
+        _sftpStartedWith = null;
+        SetSftp(ServerState.Stopped, null);
+    }
+
+    private void SetSftp(ServerState state, string? error)
+    {
+        SftpState = state;
+        SftpError = error;
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void SetHttp(ServerState state, string? error)
