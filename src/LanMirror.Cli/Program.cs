@@ -37,16 +37,34 @@ for (int i = 0; i < args.Length; i++)
         case "--upload": settings.HttpAllowUpload = true; break;
         case "--max-upload": settings.HttpAllowUpload = true; settings.HttpMaxUploadMB = int.Parse(Next()); break;
         case "--webdav": settings.WebDavEnabled = true; break;
+        case "--access":
+            settings.Access = Next().ToLowerInvariant() switch
+            {
+                "anyone" or "all" => AccessMode.Anyone,
+                "local" or "lan" => AccessMode.LocalNetwork,
+                "list" => AccessMode.AllowList,
+                var v => throw new ArgumentException($"Unknown --access value: {v} (anyone, local or list)"),
+            };
+            break;
+        case "--allow":
+            settings.AllowedAddresses = Next();
+            AccessFilter.Parse(settings.AllowedAddresses, out var invalid);
+            if (invalid.Count > 0) throw new ArgumentException($"Not an address or subnet: {string.Join(", ", invalid)}");
+            break;
         case "--webdav-write": settings.WebDavEnabled = settings.WebDavAllowWrite = true; break;
         case "--qr": showQr = true; break;
         case "-h" or "--help":
             Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--no-http] [--no-ftp] [--bind *] [--name LanMirror] [--lang en|ru] [--user u --password p]");
             Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [--qr]");
-            Console.WriteLine("          [--upload] [--max-upload MB] [--webdav] [--webdav-write] [virtual/dir=]<path> ...");
+            Console.WriteLine("          [--upload] [--max-upload MB] [--webdav] [--webdav-write] [--access local|list|anyone] [--allow list]");
+            Console.WriteLine("          [virtual/dir=]<path> ...");
             Console.WriteLine("  --upload          let visitors upload files into the shared folders (HTTP; existing files are never overwritten)");
             Console.WriteLine("  --max-upload MB   largest file that can be uploaded (implies --upload)");
             Console.WriteLine("  --webdav          WebDAV on the HTTP port, read-only (rclone, Explorer, Finder, file managers)");
             Console.WriteLine("  --webdav-write    WebDAV with changes: create, replace, delete, rename, move and copy");
+            Console.WriteLine("  --access local    who may connect: local = the local network (default), list = only --allow,");
+            Console.WriteLine("                    anyone = any address (Internet). This computer is always allowed.");
+            Console.WriteLine("  --allow list      addresses and subnets, e.g. \"192.168.1.20,100.64.0.0/10\" (added to local, or the only ones)");
             return 0;
         default: pathsGiven = true; AddPath(a); break;
     }

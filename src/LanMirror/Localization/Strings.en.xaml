@@ -161,6 +161,15 @@
   <sys:String x:Key="Bind_Local">This computer only (127.0.0.1)</sys:String>
   <sys:String x:Key="Bind_Unavailable">{0} (not available now)</sys:String>
 
+  <sys:String x:Key="Settings_Access">Who can connect</sys:String>
+  <sys:String x:Key="Settings_AccessDesc">To HTTP, WebDAV and FTP. "Local network" means private addresses (192.168.x.x, 10.x.x.x, 172.16–31.x.x) and the networks of this PC's adapters: a port forwarded on the router does not open the shares to the whole Internet. This PC is always allowed.</sys:String>
+  <sys:String x:Key="Settings_AccessAnyone">Anyone (including the Internet)</sys:String>
+  <sys:String x:Key="Settings_AccessLocal">Local network only</sys:String>
+  <sys:String x:Key="Settings_AccessList">Only the addresses in the list</sys:String>
+  <sys:String x:Key="Settings_AllowedAddresses">Address list</sys:String>
+  <sys:String x:Key="Settings_AllowedAddressesDesc">IP addresses and subnets separated by commas: 192.168.1.20, 192.168.1.0/24, 100.64.0.0/10 (Tailscale). With "Local network" they are added to it; with "Only the list" they are the only ones allowed.</sys:String>
+  <sys:String x:Key="Settings_AccessInvalid">Not addresses or subnets, ignored: {0}</sys:String>
+  <sys:String x:Key="Settings_AccessEmptyList">The list is empty: only this PC can connect.</sys:String>
   <sys:String x:Key="Settings_Hidden">Show hidden and system files</sys:String>
   <sys:String x:Key="Settings_HiddenDesc">Inside shared folders on disk.</sys:String>
   <sys:String x:Key="Settings_SpeedPerConnection">Speed limit per download, KB/s</sys:String>
@@ -198,7 +207,7 @@
   <sys:String x:Key="Settings_FtpDesc">Read-only FTP with passive and active modes, resume (REST) and UTF-8 names.</sys:String>
   <sys:String x:Key="Settings_FtpPortDesc">Default 2121. The standard port 21 may require administrator rights.</sys:String>
   <sys:String x:Key="Settings_PassiveRange">Passive ports</sys:String>
-  <sys:String x:Key="Settings_PassiveRangeDesc">Port range for data connections. Forward it on the router for access from the Internet.</sys:String>
+  <sys:String x:Key="Settings_PassiveRangeDesc">Port range for data connections. For access from the Internet, forward it on the router and allow connections from anyone ("Who can connect").</sys:String>
   <sys:String x:Key="Settings_PassiveAddress">External address for passive mode</sys:String>
   <sys:String x:Key="Settings_PassiveAddressDesc">Public IP or host name sent to clients from outside your network. Leave empty for LAN use.</sys:String>
   <sys:String x:Key="Settings_Auto">Automatic</sys:String>

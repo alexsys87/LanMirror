@@ -27,6 +27,7 @@ public sealed class ServerHost : IAsyncDisposable
     public VirtualFileSystem Vfs { get; } = new();
     public ServerStats Stats { get; } = new();
     public BandwidthLimiter GlobalLimiter { get; } = new();
+    public AccessFilter Access { get; } = new();
 
     public ServerSettings Settings => Volatile.Read(ref _settings);
 
@@ -46,6 +47,21 @@ public sealed class ServerHost : IAsyncDisposable
     public void Write(string source, LogLevel level, string? client, string message) =>
         LogWritten?.Invoke(new LogEntry(DateTime.Now, source, level, client, message));
 
+    /// <summary>
+    /// Checks a client address against <see cref="ServerSettings.Access"/>; a refused address is logged (at most
+    /// once a minute for each address).
+    /// </summary>
+    public bool CheckAccess(string source, System.Net.IPAddress? address)
+    {
+        if (Access.IsAllowed(address)) return true;
+        if (address!.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        if (Access.ShouldReport(address))
+            Write(source, LogLevel.Warning, address.ToString(), WebText.Language == "ru"
+                ? "Подключение отклонено: адрес не разрешён в настройках доступа"
+                : "Connection refused: the address is not allowed by the access settings");
+        return false;
+    }
+
     /// <summary>Applies settings that take effect immediately (limits, auth, listing, …).</summary>
     public void ApplySettings(ServerSettings settings)
     {
@@ -53,6 +69,7 @@ public sealed class ServerHost : IAsyncDisposable
         Volatile.Write(ref _settings, copy);
         Vfs.ShowHidden = copy.ShowHiddenFiles;
         GlobalLimiter.BytesPerSecond = Math.Max(0, copy.SpeedLimitTotalKBps) * 1024L;
+        Access.Apply(copy);
     }
 
     public bool RestartRequired =>

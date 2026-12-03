@@ -144,6 +144,43 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool ShowHiddenFiles { get => S.ShowHiddenFiles; set => SetServer(S.ShowHiddenFiles, value, (s, v) => s.ShowHiddenFiles = v); }
 
+    /// <summary>0 = anyone, 1 = local network, 2 = only the list (the order of <see cref="AccessMode"/>).</summary>
+    public int AccessIndex
+    {
+        get => (int)S.Access;
+        set
+        {
+            SetServer(S.Access, (AccessMode)Math.Clamp(value, 0, 2), (s, v) => s.Access = v);
+            OnPropertyChanged(nameof(AccessListVisible));
+            OnPropertyChanged(nameof(AccessWarning));
+        }
+    }
+
+    public bool AccessListVisible => S.Access != AccessMode.Anyone;
+
+    public string AllowedAddresses
+    {
+        get => S.AllowedAddresses;
+        set
+        {
+            SetServer(S.AllowedAddresses, value?.Trim() ?? "", (s, v) => s.AllowedAddresses = v);
+            OnPropertyChanged(nameof(AccessWarning));
+        }
+    }
+
+    /// <summary>Entries of the list that are not addresses, or a warning that nobody else can connect.</summary>
+    public string? AccessWarning
+    {
+        get
+        {
+            var networks = AccessFilter.Parse(S.AllowedAddresses, out var invalid);
+            if (S.Access == AccessMode.Anyone) return null;
+            if (invalid.Count > 0) return Loc.F("Settings_AccessInvalid", string.Join(", ", invalid));
+            if (S.Access == AccessMode.AllowList && networks.Count == 0) return Loc.T("Settings_AccessEmptyList");
+            return null;
+        }
+    }
+
     public double? SpeedLimitPerConnection
     {
         get => S.SpeedLimitPerConnectionKBps;
