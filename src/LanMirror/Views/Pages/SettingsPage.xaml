@@ -261,6 +261,32 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_WebDav}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_WebDavDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:ToggleSwitch IsChecked="{Binding WebDavEnabled, Mode=TwoWay}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6" Visibility="{Binding WebDavEnabled, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_WebDavWrite}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_WebDavWriteDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:ToggleSwitch IsChecked="{Binding WebDavAllowWrite, Mode=TwoWay}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
               <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_MaxConnections}" />
               <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_MaxConnectionsDesc}" />
             </StackPanel>

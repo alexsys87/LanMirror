@@ -122,7 +122,8 @@ public sealed partial class HttpFileServer
                     continue;
                 }
                 string name = UploadNames.Sanitize(rawName) ?? throw new UploadException(400, WebText.T("UploadBadName"));
-                files.Add(await SaveAsync(ctx, dir, name, section.Body, unique: true, client));
+                files.Add(await SaveAsync(ctx, dir, name, section.Body, MaxUploadBytes(_host.Settings),
+                    temp => Commit(dir, temp, name, unique: true), client));
             }
         }
         catch (InvalidDataException)
@@ -148,7 +149,7 @@ public sealed partial class HttpFileServer
         long? max = MaxUploadBytes(_host.Settings);
         if (ctx.Request.ContentLength > max)
             throw new UploadException(413, string.Format(WebText.T("UploadTooLarge"), name, WebText.FormatSize(max!.Value)));
-        return await SaveAsync(ctx, dir, name, ctx.Request.Body, unique: false, client);
+        return await SaveAsync(ctx, dir, name, ctx.Request.Body, max, temp => Commit(dir, temp, name, unique: false), client);
     }
 
     private VfsItem ResolveUploadFolder(string path)
@@ -158,10 +159,14 @@ public sealed partial class HttpFileServer
         return dir;
     }
 
-    private async Task<Uploaded> SaveAsync(HttpContext ctx, VfsItem dir, string name, Stream body, bool unique, string client)
+    /// <summary>
+    /// Receives <paramref name="body"/> into a hidden temporary file in <paramref name="dir"/>, then lets
+    /// <paramref name="commit"/> rename it (it returns the final name).
+    /// </summary>
+    private async Task<Uploaded> SaveAsync(HttpContext ctx, VfsItem dir, string name, Stream body, long? max,
+        Func<string, string> commit, string client)
     {
         string folder = dir.PhysicalPath!;
-        long? max = MaxUploadBytes(_host.Settings);
         long? announced = ctx.Request.ContentLength;
         if (announced > 0 && FreeSpace(folder) is { } free && free < announced)
             throw new UploadException(507, WebText.T("UploadDiskFull"));
@@ -193,7 +198,7 @@ public sealed partial class HttpFileServer
                 }
             }
 
-            string final = Commit(dir, temp, name, unique);
+            string final = commit(temp);
             committed = true;
             string virtualPath = VirtualFileSystem.Combine(dir.VirtualPath, final);
             _host.Write("HTTP", LogLevel.Info, client,
@@ -233,11 +238,7 @@ public sealed partial class HttpFileServer
                 try
                 {
                     File.Move(temp, target, overwrite: false);
-                    if (OperatingSystem.IsWindows())
-                    {
-                        try { File.SetAttributes(target, File.GetAttributes(target) & ~FileAttributes.Hidden); }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-                    }
+                    Unhide(target);
                     return candidate;
                 }
                 catch (IOException) when (Exists(target))
@@ -249,6 +250,14 @@ public sealed partial class HttpFileServer
             taken.Add(candidate);
         }
         throw new UploadException(409, WebText.T("UploadExists"));
+    }
+
+    /// <summary>The temporary file is hidden on Windows; the finished one must not be.</summary>
+    private static void Unhide(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try { File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.Hidden); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);

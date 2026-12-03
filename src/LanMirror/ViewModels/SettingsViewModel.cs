@@ -168,6 +168,8 @@ public sealed class SettingsViewModel : ObservableObject
     public bool HttpAllowZip { get => S.HttpAllowZip; set => SetServer(S.HttpAllowZip, value, (s, v) => s.HttpAllowZip = v); }
     public bool HttpServeIndexHtml { get => S.HttpServeIndexHtml; set => SetServer(S.HttpServeIndexHtml, value, (s, v) => s.HttpServeIndexHtml = v); }
     public bool HttpAllowUpload { get => S.HttpAllowUpload; set => SetServer(S.HttpAllowUpload, value, (s, v) => s.HttpAllowUpload = v); }
+    public bool WebDavEnabled { get => S.WebDavEnabled; set => SetServer(S.WebDavEnabled, value, (s, v) => s.WebDavEnabled = v); }
+    public bool WebDavAllowWrite { get => S.WebDavAllowWrite; set => SetServer(S.WebDavAllowWrite, value, (s, v) => s.WebDavAllowWrite = v); }
 
     /// <summary>Largest uploaded file in MB, 0 = no limit (up to 1 TB).</summary>
     public double? HttpMaxUploadMB
