@@ -161,6 +161,15 @@
   <sys:String x:Key="Bind_Local">Только этот компьютер (127.0.0.1)</sys:String>
   <sys:String x:Key="Bind_Unavailable">{0} (сейчас недоступен)</sys:String>
 
+  <sys:String x:Key="Settings_Access">Кто может подключаться</sys:String>
+  <sys:String x:Key="Settings_AccessDesc">К HTTP, WebDAV и FTP. «Локальная сеть» — частные адреса (192.168.x.x, 10.x.x.x, 172.16–31.x.x) и сети адаптеров этого компьютера: проброс порта на роутере не откроет раздачу всему Интернету. Этот компьютер разрешён всегда.</sys:String>
+  <sys:String x:Key="Settings_AccessAnyone">Все (в том числе из Интернета)</sys:String>
+  <sys:String x:Key="Settings_AccessLocal">Только локальная сеть</sys:String>
+  <sys:String x:Key="Settings_AccessList">Только адреса из списка</sys:String>
+  <sys:String x:Key="Settings_AllowedAddresses">Список адресов</sys:String>
+  <sys:String x:Key="Settings_AllowedAddressesDesc">IP-адреса и подсети через запятую: 192.168.1.20, 192.168.1.0/24, 100.64.0.0/10 (Tailscale). В режиме «Локальная сеть» добавляются к ней, в режиме «Только из списка» — единственные разрешённые.</sys:String>
+  <sys:String x:Key="Settings_AccessInvalid">Не адреса и не подсети, пропущены: {0}</sys:String>
+  <sys:String x:Key="Settings_AccessEmptyList">Список пуст: подключиться можно только с этого компьютера.</sys:String>
   <sys:String x:Key="Settings_Hidden">Показывать скрытые и системные файлы</sys:String>
   <sys:String x:Key="Settings_HiddenDesc">Внутри раздаваемых папок на диске.</sys:String>
   <sys:String x:Key="Settings_SpeedPerConnection">Ограничение скорости на загрузку, КБ/с</sys:String>
@@ -198,7 +207,7 @@
   <sys:String x:Key="Settings_FtpDesc">FTP только для чтения: пассивный и активный режимы, докачка (REST), имена в UTF-8.</sys:String>
   <sys:String x:Key="Settings_FtpPortDesc">По умолчанию 2121. Стандартный порт 21 может потребовать прав администратора.</sys:String>
   <sys:String x:Key="Settings_PassiveRange">Пассивные порты</sys:String>
-  <sys:String x:Key="Settings_PassiveRangeDesc">Диапазон портов для передачи данных. Пробросьте его на роутере для доступа из Интернета.</sys:String>
+  <sys:String x:Key="Settings_PassiveRangeDesc">Диапазон портов для передачи данных. Для доступа из Интернета пробросьте его на роутере и разрешите подключения всем («Кто может подключаться»).</sys:String>
   <sys:String x:Key="Settings_PassiveAddress">Внешний адрес для пассивного режима</sys:String>
   <sys:String x:Key="Settings_PassiveAddressDesc">Публичный IP или имя хоста, которое сообщается клиентам извне. Для локальной сети оставьте пустым.</sys:String>
   <sys:String x:Key="Settings_Auto">Автоматически</sys:String>

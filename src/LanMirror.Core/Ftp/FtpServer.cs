@@ -101,12 +101,19 @@ public sealed class FtpServer : IAsyncDisposable
                 continue;
             }
 
+            var remote = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
+            if (!_host.CheckAccess("FTP", remote))
+            {
+                _ = RejectAsync(client, "421 Access from your address is not allowed.\r\n");
+                continue;
+            }
+
             int max = _host.Settings.FtpMaxConnections;
             int count;
             lock (_sessions) count = _sessions.Count;
             if (max > 0 && count >= max)
             {
-                _ = RejectAsync(client);
+                _ = RejectAsync(client, "421 Too many connections, try again later.\r\n");
                 continue;
             }
 
@@ -138,13 +145,13 @@ public sealed class FtpServer : IAsyncDisposable
         }
     }
 
-    private static async Task RejectAsync(TcpClient client)
+    private static async Task RejectAsync(TcpClient client, string reply)
     {
         try
         {
             using (client)
             {
-                var bytes = "421 Too many connections, try again later.\r\n"u8.ToArray();
+                var bytes = System.Text.Encoding.ASCII.GetBytes(reply);
                 await client.GetStream().WriteAsync(bytes).ConfigureAwait(false);
             }
         }

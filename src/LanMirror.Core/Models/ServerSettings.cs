@@ -1,3 +1,5 @@
+using LanMirror.Core.Services;
+
 namespace LanMirror.Core.Models;
 
 /// <summary>Settings that affect the HTTP and FTP servers.</summary>
@@ -15,6 +17,18 @@ public sealed class ServerSettings
     public string ServerName { get; set; } = "LanMirror";
 
     public bool ShowHiddenFiles { get; set; }
+
+    /// <summary>
+    /// Who may connect to the HTTP, WebDAV and FTP servers. The local network by default: a forwarded port does not
+    /// open the shares to the whole Internet by accident. This PC itself is always allowed.
+    /// </summary>
+    public AccessMode Access { get; set; } = AccessMode.LocalNetwork;
+
+    /// <summary>
+    /// Addresses and subnets ("192.168.1.20, 100.64.0.0/10"): added to the local network in
+    /// <see cref="AccessMode.LocalNetwork"/>, the only allowed ones in <see cref="AccessMode.AllowList"/>.
+    /// </summary>
+    public string AllowedAddresses { get; set; } = "";
 
     /// <summary>Per-download speed limit in KB/s, 0 = unlimited.</summary>
     public int SpeedLimitPerConnectionKBps { get; set; }

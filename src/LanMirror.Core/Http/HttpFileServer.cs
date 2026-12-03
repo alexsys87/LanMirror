@@ -111,6 +111,13 @@ public sealed partial class HttpFileServer : IAsyncDisposable
         res.Headers["X-Content-Type-Options"] = "nosniff";
 
         bool isHead = HttpMethods.IsHead(req.Method);
+        if (!_host.CheckAccess("HTTP", ctx.Connection.RemoteIpAddress))
+        {
+            res.Headers.Connection = "close";
+            await WritePageAsync(ctx, 403, WebText.T("Forbidden"), WebText.T("AccessDenied"), s, isHead);
+            return;
+        }
+
         var route = RouteOf(req.Method, s);
         if (route == Route.Options)
         {

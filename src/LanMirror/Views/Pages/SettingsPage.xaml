@@ -141,6 +141,30 @@
       </ui:CardControl.Header>
       <ComboBox MinWidth="260" DisplayMemberPath="Display" ItemsSource="{Binding BindOptions}" SelectedValue="{Binding BindAddress, Mode=TwoWay}" SelectedValuePath="Value" />
     </ui:CardControl>
+    <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon ShieldLock24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_Access}" />
+          <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_AccessDesc}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ComboBox MinWidth="260" SelectedIndex="{Binding AccessIndex, Mode=TwoWay}">
+        <ComboBoxItem Content="{DynamicResource Settings_AccessAnyone}" />
+        <ComboBoxItem Content="{DynamicResource Settings_AccessLocal}" />
+        <ComboBoxItem Content="{DynamicResource Settings_AccessList}" />
+      </ComboBox>
+    </ui:CardControl>
+    <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon TextBulletListSquare24}" Visibility="{Binding AccessListVisible, Converter={StaticResource BoolToVisibility}}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_AllowedAddresses}" />
+          <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_AllowedAddressesDesc}" />
+          <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding AccessWarning}" TextWrapping="Wrap"
+                     Visibility="{Binding AccessWarning, Converter={StaticResource NullToVisibility}}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ui:TextBox MinWidth="260" MaxWidth="320" PlaceholderText="192.168.1.20, 100.64.0.0/10" Text="{Binding AllowedAddresses, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" />
+    </ui:CardControl>
     <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Eye24}">
       <ui:CardControl.Header>
         <StackPanel>
