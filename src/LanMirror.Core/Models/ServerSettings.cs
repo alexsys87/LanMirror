@@ -43,6 +43,18 @@ public sealed class ServerSettings
     /// <summary>Largest file that can be uploaded, in MB. 0 = no limit.</summary>
     public int HttpMaxUploadMB { get; set; }
 
+    /// <summary>
+    /// WebDAV on the HTTP port (the same addresses): folders can be mounted as a drive or used by rclone,
+    /// Windows Explorer, macOS Finder and file managers. Read-only unless <see cref="WebDavAllowWrite"/> is set.
+    /// </summary>
+    public bool WebDavEnabled { get; set; }
+
+    /// <summary>
+    /// Lets WebDAV clients change the shared folders on disk: create, replace, delete, rename, move and copy files
+    /// and folders. The shared entries themselves (configured in the program) cannot be changed.
+    /// </summary>
+    public bool WebDavAllowWrite { get; set; }
+
     // ---- FTP ----------------------------------------------------------------
 
     public bool FtpEnabled { get; set; } = true;

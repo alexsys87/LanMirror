@@ -169,7 +169,7 @@
   <sys:String x:Key="Settings_SpeedTotalDesc">Для всех загрузок вместе (HTTP + FTP). 0 — без ограничения.</sys:String>
   <sys:String x:Key="Settings_Servers">Серверы</sys:String>
   <sys:String x:Key="Settings_Http">HTTP-сервер</sys:String>
-  <sys:String x:Key="Settings_HttpDesc">Список файлов в стиле зеркал Linux, докачка, скачивание папок в ZIP, загрузка файлов.</sys:String>
+  <sys:String x:Key="Settings_HttpDesc">Список файлов в стиле зеркал Linux, докачка, скачивание папок в ZIP, загрузка файлов, WebDAV.</sys:String>
   <sys:String x:Key="Settings_Port">Порт</sys:String>
   <sys:String x:Key="Settings_HttpPortDesc">По умолчанию 8080. С портом 80 его можно не указывать в адресе.</sys:String>
   <sys:String x:Key="Settings_Listing">Список файлов в папках</sys:String>
@@ -182,6 +182,10 @@
   <sys:String x:Key="Settings_UploadDesc">Кнопка «Загрузить файлы» и перетаскивание на странице папки: можно отправить файлы с телефона или другого компьютера в раздаваемые папки на диске. Существующие файлы не перезаписываются. Если в сети есть чужие устройства, включите и пароль.</sys:String>
   <sys:String x:Key="Settings_MaxUpload">Максимальный размер файла, МБ</sys:String>
   <sys:String x:Key="Settings_MaxUploadDesc">0 — без ограничения (пока есть место на диске).</sys:String>
+  <sys:String x:Key="Settings_WebDav">WebDAV</sys:String>
+  <sys:String x:Key="Settings_WebDavDesc">Подключение раздачи как сетевого диска: rclone и Rclone UI, Проводник («Подключить сетевой диск»), Finder, файловые менеджеры Linux и телефонов. Адрес тот же, что у HTTP-сервера. Без следующего переключателя — только чтение.</sys:String>
+  <sys:String x:Key="Settings_WebDavWrite">Изменение файлов через WebDAV</sys:String>
+  <sys:String x:Key="Settings_WebDavWriteDesc">Разрешить создавать, заменять, удалять, переименовывать, перемещать и копировать файлы и папки внутри раздаваемых папок на диске. Сами элементы раздачи изменить нельзя. Включайте вместе с паролем.</sys:String>
   <sys:String x:Key="Settings_MaxConnections">Максимум подключений</sys:String>
   <sys:String x:Key="Settings_MaxConnectionsDesc">Лишним клиентам будет отказано.</sys:String>
   <sys:String x:Key="Settings_HttpAuth">Требовать пароль</sys:String>

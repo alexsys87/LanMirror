@@ -111,11 +111,17 @@ public sealed partial class HttpFileServer : IAsyncDisposable
         res.Headers["X-Content-Type-Options"] = "nosniff";
 
         bool isHead = HttpMethods.IsHead(req.Method);
-        bool isUpload = HttpMethods.IsPost(req.Method) || HttpMethods.IsPut(req.Method);
-        if (!isHead && !HttpMethods.IsGet(req.Method) && !(isUpload && s.HttpAllowUpload))
+        var route = RouteOf(req.Method, s);
+        if (route == Route.Options)
+        {
+            // Answered without a password: it only tells what the server can do (Windows asks before signing in).
+            WriteOptions(res, s);
+            return;
+        }
+        if (route == Route.None)
         {
             res.StatusCode = StatusCodes.Status405MethodNotAllowed;
-            res.Headers.Allow = s.HttpAllowUpload ? "GET, HEAD, POST, PUT" : "GET, HEAD";
+            res.Headers.Allow = AllowedMethods(s);
             return;
         }
 
@@ -130,10 +136,14 @@ public sealed partial class HttpFileServer : IAsyncDisposable
         }
 
         string path = req.Path.HasValue ? req.Path.Value! : "/";
-        if (isUpload)
+        switch (route)
         {
-            await HandleUploadAsync(ctx, path, client);
-            return;
+            case Route.Upload:
+                await HandleUploadAsync(ctx, path, client);
+                return;
+            case Route.WebDav:
+                await HandleWebDavAsync(ctx, path, client);
+                return;
         }
 
         var item = _host.Vfs.Resolve(path);
@@ -229,9 +239,8 @@ public sealed partial class HttpFileServer : IAsyncDisposable
         await using (fs)
         {
             long length = fs.Length;
-            var lastModified = new DateTimeOffset(DateTime.SpecifyKind(item.LastWriteTimeUtc, DateTimeKind.Utc));
-            lastModified = lastModified.AddTicks(-(lastModified.Ticks % TimeSpan.TicksPerSecond));
-            string etag = $"\"{lastModified.ToUnixTimeSeconds():x}-{length:x}\"";
+            var lastModified = LastModifiedOf(item.LastWriteTimeUtc);
+            string etag = ETagOf(lastModified, length);
 
             res.Headers.ETag = etag;
             res.Headers.LastModified = lastModified.ToString("R");
@@ -424,6 +433,15 @@ public sealed partial class HttpFileServer : IAsyncDisposable
         if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
         return ip.ToString();
     }
+
+    /// <summary>Last write time in whole seconds, as HTTP dates have no fractions.</summary>
+    internal static DateTimeOffset LastModifiedOf(DateTime lastWriteUtc)
+    {
+        var t = new DateTimeOffset(DateTime.SpecifyKind(lastWriteUtc, DateTimeKind.Utc));
+        return t.AddTicks(-(t.Ticks % TimeSpan.TicksPerSecond));
+    }
+
+    internal static string ETagOf(DateTimeOffset lastModified, long length) => $"\"{lastModified.ToUnixTimeSeconds():x}-{length:x}\"";
 
     private static bool IfRangeMatches(HttpRequest req, string etag, DateTimeOffset lastModified)
     {

@@ -36,13 +36,17 @@ for (int i = 0; i < args.Length; i++)
         case "--hidden": settings.ShowHiddenFiles = true; break;
         case "--upload": settings.HttpAllowUpload = true; break;
         case "--max-upload": settings.HttpAllowUpload = true; settings.HttpMaxUploadMB = int.Parse(Next()); break;
+        case "--webdav": settings.WebDavEnabled = true; break;
+        case "--webdav-write": settings.WebDavEnabled = settings.WebDavAllowWrite = true; break;
         case "--qr": showQr = true; break;
         case "-h" or "--help":
             Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--no-http] [--no-ftp] [--bind *] [--name LanMirror] [--lang en|ru] [--user u --password p]");
             Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [--qr]");
-            Console.WriteLine("          [--upload] [--max-upload MB] [virtual/dir=]<path> ...");
+            Console.WriteLine("          [--upload] [--max-upload MB] [--webdav] [--webdav-write] [virtual/dir=]<path> ...");
             Console.WriteLine("  --upload          let visitors upload files into the shared folders (HTTP; existing files are never overwritten)");
             Console.WriteLine("  --max-upload MB   largest file that can be uploaded (implies --upload)");
+            Console.WriteLine("  --webdav          WebDAV on the HTTP port, read-only (rclone, Explorer, Finder, file managers)");
+            Console.WriteLine("  --webdav-write    WebDAV with changes: create, replace, delete, rename, move and copy");
             return 0;
         default: pathsGiven = true; AddPath(a); break;
     }

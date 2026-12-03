@@ -169,7 +169,7 @@
   <sys:String x:Key="Settings_SpeedTotalDesc">For all downloads together (HTTP + FTP). 0 — unlimited.</sys:String>
   <sys:String x:Key="Settings_Servers">Servers</sys:String>
   <sys:String x:Key="Settings_Http">HTTP server</sys:String>
-  <sys:String x:Key="Settings_HttpDesc">Folder listing in the style of Linux mirrors, resumable downloads, ZIP of folders, uploads.</sys:String>
+  <sys:String x:Key="Settings_HttpDesc">Folder listing in the style of Linux mirrors, resumable downloads, ZIP of folders, uploads, WebDAV.</sys:String>
   <sys:String x:Key="Settings_Port">Port</sys:String>
   <sys:String x:Key="Settings_HttpPortDesc">Default 8080. Port 80 lets you omit it from the address.</sys:String>
   <sys:String x:Key="Settings_Listing">Directory listing</sys:String>
@@ -182,6 +182,10 @@
   <sys:String x:Key="Settings_UploadDesc">An "Upload files" button and drag &amp; drop on folder pages: send files from a phone or another computer into the shared folders on disk. Existing files are never overwritten. If the network has devices you do not trust, turn on the password as well.</sys:String>
   <sys:String x:Key="Settings_MaxUpload">Maximum file size, MB</sys:String>
   <sys:String x:Key="Settings_MaxUploadDesc">0 — no limit (as long as the disk has space).</sys:String>
+  <sys:String x:Key="Settings_WebDav">WebDAV</sys:String>
+  <sys:String x:Key="Settings_WebDavDesc">Use the shares as a network drive: rclone and Rclone UI, Windows Explorer ("Map network drive"), Finder, file managers of Linux and phones. Same address as the HTTP server. Read-only unless the next switch is on.</sys:String>
+  <sys:String x:Key="Settings_WebDavWrite">Changes over WebDAV</sys:String>
+  <sys:String x:Key="Settings_WebDavWriteDesc">Allow creating, replacing, deleting, renaming, moving and copying files and folders inside the shared folders on disk. The shared entries themselves cannot be changed. Turn on together with the password.</sys:String>
   <sys:String x:Key="Settings_MaxConnections">Maximum connections</sys:String>
   <sys:String x:Key="Settings_MaxConnectionsDesc">Extra clients are refused.</sys:String>
   <sys:String x:Key="Settings_HttpAuth">Require password</sys:String>
