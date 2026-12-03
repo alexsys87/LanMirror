@@ -31,6 +31,13 @@ public sealed class SettingsViewModel : ObservableObject
         ResetCommand = new AsyncRelayCommand(ResetAsync);
         OpenProjectCommand = new RelayCommand(() => Shell.Open("https://github.com/lepoco/wpfui"));
 
+        CheckForUpdatesCommand = new AsyncRelayCommand(() => Updates.CheckAsync(), () => !Updates.IsBusy);
+        DownloadUpdateCommand = new AsyncRelayCommand(Updates.DownloadAsync, () => Updates.CanDownload);
+        InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync, () => Updates.CanInstall);
+        CancelUpdateCommand = new RelayCommand(Updates.Cancel, () => Updates.IsBusy);
+        ShowUpdateInFolderCommand = new RelayCommand(Updates.ShowDownloadInFolder, () => Updates.HasDownload);
+        OpenReleasePageCommand = new RelayCommand(Updates.OpenReleasePage);
+
         BuildBindOptions();
         Loc.LanguageChanged += (_, _) =>
         {
@@ -48,6 +55,15 @@ public sealed class SettingsViewModel : ObservableObject
     public ICommand OpenDataFolderCommand { get; }
     public ICommand ResetCommand { get; }
     public ICommand OpenProjectCommand { get; }
+    public ICommand CheckForUpdatesCommand { get; }
+    public ICommand DownloadUpdateCommand { get; }
+    public ICommand InstallUpdateCommand { get; }
+    public ICommand CancelUpdateCommand { get; }
+    public ICommand ShowUpdateInFolderCommand { get; }
+    public ICommand OpenReleasePageCommand { get; }
+
+    /// <summary>Update check and download state (Settings → Updates).</summary>
+    public UpdateService Updates => App.Updates;
 
     public bool RestartRequired => App.Host.RestartRequired;
 
@@ -267,6 +283,22 @@ public sealed class SettingsViewModel : ObservableObject
             App.Notify(Loc.T("Settings_Firewall"), Loc.T("Settings_FirewallDone"));
         else
             App.Notify(Loc.T("Settings_Firewall"), Loc.T("Settings_FirewallFailed"), ControlAppearance.Caution, SymbolRegular.Warning24);
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        var box = new Wpf.Ui.Controls.MessageBox
+        {
+            Title = Loc.T("Update_InstallConfirmTitle"),
+            Content = Loc.T("Update_InstallConfirmMessage"),
+            PrimaryButtonText = Loc.T("Update_Install"),
+            CloseButtonText = Loc.T("Common_Cancel"),
+            Owner = Application.Current.MainWindow,
+        };
+        if (await box.ShowDialogAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary) return;
+
+        // The installer replaces LanMirror.exe: stop the servers and quit so the file is not in use.
+        if (Updates.StartInstaller()) await App.Current.ExitAsync();
     }
 
     private async Task ResetAsync()

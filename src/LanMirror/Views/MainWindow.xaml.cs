@@ -20,6 +20,12 @@ public partial class MainWindow : FluentWindow
         App.Snackbar.SetSnackbarPresenter(SnackbarPresenter);
         RootNavigation.SetPageProviderService(new PageProvider());
         Loaded += (_, _) => RootNavigation.Navigate(typeof(DashboardPage));
+
+        App.Updates.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Services.UpdateService.HasRelease))
+                UpdateBadge.Visibility = App.Updates.HasRelease ? Visibility.Visible : Visibility.Collapsed;
+        };
     }
 
     public void NavigateTo(Type pageType)

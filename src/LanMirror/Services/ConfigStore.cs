@@ -32,6 +32,18 @@ public sealed class AppSettings
     public double WindowWidth { get; set; } = 1100;
     public double WindowHeight { get; set; } = 720;
     public bool TrayHintShown { get; set; }
+
+    /// <summary>Ask GitHub for a new release at startup (at most about once a day).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>Also offer releases marked as pre-release on GitHub.</summary>
+    public bool IncludePrereleaseUpdates { get; set; }
+
+    /// <summary>Time of the last successful update check (UTC).</summary>
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+
+    /// <summary>Tag of the newest release already announced by a notification.</summary>
+    public string? AnnouncedUpdate { get; set; }
 }
 
 public sealed class AppConfig

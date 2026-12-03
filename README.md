@@ -1,7 +1,7 @@
 # LanMirror
 
 Раздача любых файлов и папок по **HTTP** и **FTP** с компьютера на Windows: «зеркало Linux» на вашем ПК.
-Интерфейс написан на WPF (.NET 10) с [WPF-UI](https://github.com/lepoco/wpfui) 4.3 в стиле Fluent.
+Интерфейс написан на WPF (.NET 8 и .NET 10) с [WPF-UI](https://github.com/lepoco/wpfui) 4.3 в стиле Fluent.
 
 ## Возможности
 
@@ -32,26 +32,81 @@
 - Темы: светлая, тёмная или как в Windows.
 - Настройки: порты, сетевой интерфейс, имя сервера, скрытые файлы, ограничение скорости на одну загрузку и общее, максимум подключений, тайм-аут FTP, журнал в файл, правило брандмауэра, сброс.
 - Панель с адресами для подключения и статистикой (подключения, загрузки, объём, скорость); журнал с фильтром.
+- Проверка обновлений на GitHub (Настройки → Обновления): скачивание с проверкой SHA-256 и установка новой версии в один клик.
 - Пароли хранятся зашифрованными (DPAPI). Можно запустить только одну копию программы: повторный запуск открывает окно уже работающей.
+
+## Установка
+
+На странице [Releases](https://github.com/alexsys87/LanMirror/releases) для каждой версии есть сборки под .NET 8 и .NET 10:
+
+| Файл | Что это |
+|---|---|
+| `LanMirror-netN-win-x64.msi` | установщик: `Program Files\LanMirror-netN`, ярлыки в меню «Пуск» и на рабочем столе |
+| `LanMirror-netN-win-x64-standalone.zip` | один `LanMirror.exe`, .NET устанавливать не нужно |
+| `LanMirror-netN-win-x64.zip` | обычная сборка, нужны **.NET Desktop Runtime** и **ASP.NET Core Runtime** версии N |
+| `SHA256SUMS.txt` | контрольные суммы файлов |
+
+Варианты под .NET 8 и .NET 10 устанавливаются независимо друг от друга, поэтому их можно держать рядом.
+
+### Обновления
+
+Программа сама проверяет [последний релиз](https://github.com/alexsys87/LanMirror/releases/latest) при запуске (не чаще раза в 20 часов)
+и показывает уведомление и точку на пункте «Настройки». В разделе «Настройки → Обновления» можно проверить вручную,
+скачать и установить обновление, открыть список изменений, отключить автоматическую проверку или включить пред-релизы.
+
+Скачивается тот же вариант, что запущен: копия, установленная через MSI, получает новый `.msi` и сразу запускает его,
+одиночный exe получает `-standalone.zip`, обычная сборка получает `.zip`. Перед сохранением файл сверяется с SHA-256 из релиза.
 
 ## Сборка
 
-Нужны Windows 10/11, [.NET SDK 10](https://dotnet.microsoft.com/download) и Visual Studio 2026 или Rider (можно и без IDE).
+Нужны Windows 10/11, [.NET SDK 10](https://dotnet.microsoft.com/download) (для запуска тестов под .NET 8 нужен ещё
+.NET 8 Runtime) и Visual Studio 2026 или Rider (можно и без IDE). Проекты собираются сразу под `net8.0` и `net10.0`
+(WPF: `net8.0-windows` и `net10.0-windows`), общая версия и свойства находятся в `Directory.Build.props`.
 
 ```bat
 dotnet build LanMirror.sln -c Release
-dotnet run --project src\LanMirror
+dotnet test tests\LanMirror.Core.Tests -c Release
+dotnet run --project src\LanMirror -f net10.0-windows
 ```
 
 Один exe-файл, которому не нужен установленный .NET:
 
 ```bat
-dotnet publish src\LanMirror -p:PublishProfile=win-x64
+dotnet publish src\LanMirror -f net10.0-windows -p:PublishProfile=win-x64-standalone
 ```
 
-Результат появится в `publish\win-x64\LanMirror.exe`.
+Результат появится в `publish\net10.0-windows\win-x64-standalone\LanMirror.exe` (для .NET 8 укажите `-f net8.0-windows`).
 
-Обычная (framework-dependent) сборка требует **.NET Desktop Runtime 10** и **ASP.NET Core Runtime 10**: сервер HTTP работает на Kestrel.
+Обычная (framework-dependent) сборка требует **.NET Desktop Runtime** и **ASP.NET Core Runtime** той же версии: сервер HTTP работает на Kestrel.
+
+```bat
+dotnet publish src\LanMirror -c Release -f net10.0-windows -r win-x64 --self-contained false -o publish\framework-dependent
+```
+
+### Установщик MSI
+
+MSI собирается из одиночного exe с помощью [WiX Toolset](https://wixtoolset.org/) 5:
+
+```powershell
+dotnet tool install --global wix --version 5.0.2
+wix extension add --global WixToolset.UI.wixext/5.0.2
+./installer/Build-Msi.ps1 -PublishDirectory publish/net10.0-windows/win-x64-standalone -DotNetMajor 10 -ProductVersion 1.0.0
+```
+
+Установщик появится в `artifacts\LanMirror-net10-win-x64.msi`. `installer/Test-Msi.ps1` устанавливает его в папку с пробелами,
+проверяет файлы, ярлыки и запись реестра, а затем удаляет (нужны права администратора).
+
+### GitHub Actions и релизы
+
+- `build.yml` — на каждый push в `main` и pull request: сборка WPF под .NET 8 и .NET 10, тесты, обычная сборка,
+  одиночный exe и MSI (с проверкой установки и удаления). Всё это можно скачать в артефактах запуска.
+- `release.yml` — на тег `v*`: версия программы берётся из тега, собираются и проверяются файлы для обоих .NET,
+  считаются `SHA256SUMS.txt` и создаётся релиз GitHub. Тег с суффиксом (`v1.2.0-beta.1`) публикуется как пред-релиз.
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
 
 ## Использование
 
@@ -73,7 +128,7 @@ dotnet publish src\LanMirror -p:PublishProfile=win-x64
 `src/LanMirror.Cli` — тот же сервер без окна, работает на Windows, Linux и macOS:
 
 ```bash
-dotnet run --project src/LanMirror.Cli -- --http 8080 --ftp 2121 --lang ru  D:\ISO  "Дистрибутивы/Linux=D:\Linux"
+dotnet run --project src/LanMirror.Cli -f net10.0 -- --http 8080 --ftp 2121 --lang ru  D:\ISO  "Дистрибутивы/Linux=D:\Linux"
 ```
 
 Путь в виде `виртуальная/папка=C:\путь` кладёт элемент в виртуальную папку.
@@ -83,17 +138,22 @@ dotnet run --project src/LanMirror.Cli -- --http 8080 --ftp 2121 --lang ru  D:\I
 
 ```
 src/
-  LanMirror.Core/   серверная часть без UI (net10.0, кроссплатформенная)
+  LanMirror.Core/   серверная часть без UI (net8.0 и net10.0, кроссплатформенная)
     Vfs/            виртуальная файловая система: виртуальные папки + реальные файлы и папки
     Http/           HTTP-сервер (Kestrel), страница каталога, ZIP, Range
     Ftp/            FTP-сервер
     Services/       ServerHost (запуск и остановка, настройки на лету), ограничение скорости, статистика
-  LanMirror/        WPF-приложение (net10.0-windows, WPF-UI)
+    Updates/        проверка и скачивание релизов GitHub (общий с FlashTool GitHubUpdater)
+  LanMirror/        WPF-приложение (net8.0-windows и net10.0-windows, WPF-UI)
     Views/          главное окно и страницы: Обзор, Раздача, Журнал, Настройки
     ViewModels/     MVVM
-    Services/       конфигурация, трей, автозапуск, темы, брандмауэр, одна копия программы
+    Services/       конфигурация, трей, автозапуск, темы, брандмауэр, одна копия программы, обновления
     Localization/   Strings.en.xaml (базовый) и Strings.ru.xaml
   LanMirror.Cli/    консольный хост
+tests/
+  LanMirror.Core.Tests/  тесты (xUnit)
+installer/          сборка и проверка MSI (WiX)
+.github/workflows/  build.yml (CI) и release.yml (релизы по тегу)
 ```
 
 Чтобы добавить ещё один язык, скопируйте `Strings.ru.xaml` в `Strings.<код>.xaml`, переведите строки и добавьте язык в `Loc.Supported` и в список на странице настроек. Непереведённые строки подставятся из английского.

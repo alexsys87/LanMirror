@@ -448,6 +448,85 @@
       </ui:CardControl.Header>
       <ui:Button Command="{Binding ResetCommand}" Content="{DynamicResource Settings_ResetButton}" Icon="{ui:SymbolIcon ArrowReset24}" />
     </ui:CardControl>
+    <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource Update_Section}" />
+    <ui:Card Margin="0,0,0,4" Padding="16">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ui:SymbolIcon Margin="0,2,16,0" VerticalAlignment="Top" FontSize="24" Symbol="ArrowSyncCircle24" />
+        <StackPanel Grid.Column="1" Margin="0,0,16,0">
+          <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Update_Title}" />
+          <TextBlock Style="{StaticResource CardDescription}" Text="{Binding Updates.StatusText}" Visibility="{Binding Updates.StatusText, Converter={StaticResource NullToVisibility}}" />
+          <ProgressBar
+            Margin="0,8,0,0"
+            IsIndeterminate="{Binding Updates.IsProgressIndeterminate}"
+            Maximum="100"
+            Visibility="{Binding Updates.IsBusy, Converter={StaticResource BoolToVisibility}}"
+            Value="{Binding Updates.Progress}"
+          />
+          <WrapPanel Margin="0,8,0,0">
+            <ui:Button
+              Margin="0,0,8,0"
+              Appearance="Primary"
+              Command="{Binding DownloadUpdateCommand}"
+              Content="{DynamicResource Update_Download}"
+              Icon="{ui:SymbolIcon ArrowDownload24}"
+              Visibility="{Binding Updates.CanDownload, Converter={StaticResource BoolToVisibility}}"
+            />
+            <ui:Button
+              Margin="0,0,8,0"
+              Appearance="Primary"
+              Command="{Binding InstallUpdateCommand}"
+              Content="{DynamicResource Update_Install}"
+              Icon="{ui:SymbolIcon Box24}"
+              Visibility="{Binding Updates.CanInstall, Converter={StaticResource BoolToVisibility}}"
+            />
+            <ui:Button
+              Margin="0,0,8,0"
+              Command="{Binding ShowUpdateInFolderCommand}"
+              Content="{DynamicResource Update_ShowInFolder}"
+              Icon="{ui:SymbolIcon FolderOpen24}"
+              Visibility="{Binding Updates.HasDownload, Converter={StaticResource BoolToVisibility}}"
+            />
+            <ui:Button
+              Margin="0,0,8,0"
+              Command="{Binding OpenReleasePageCommand}"
+              Content="{DynamicResource Update_ReleaseNotes}"
+              Icon="{ui:SymbolIcon Open24}"
+              Visibility="{Binding Updates.HasRelease, Converter={StaticResource BoolToVisibility}}"
+            />
+            <ui:Button
+              Margin="0,0,8,0"
+              Command="{Binding CancelUpdateCommand}"
+              Content="{DynamicResource Common_Cancel}"
+              Visibility="{Binding Updates.IsBusy, Converter={StaticResource BoolToVisibility}}"
+            />
+          </WrapPanel>
+        </StackPanel>
+        <ui:Button Grid.Column="2" VerticalAlignment="Top" Command="{Binding CheckForUpdatesCommand}" Content="{DynamicResource Update_Check}" Icon="{ui:SymbolIcon ArrowSync24}" />
+      </Grid>
+    </ui:Card>
+    <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon CalendarSync24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Update_CheckAutomatically}" />
+          <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Update_CheckAutomaticallyDesc}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ui:ToggleSwitch IsChecked="{Binding Updates.CheckAutomatically, Mode=TwoWay}" />
+    </ui:CardControl>
+    <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Beaker24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Update_IncludePrereleases}" />
+          <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Update_IncludePrereleasesDesc}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ui:ToggleSwitch IsChecked="{Binding Updates.IncludePrereleases, Mode=TwoWay}" />
+    </ui:CardControl>
     <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource Settings_About}" />
     <ui:Card Padding="20,16">
       <Grid>
