@@ -34,6 +34,15 @@ public sealed class ServerSettings
     public string HttpPassword { get; set; } = "";
     public int HttpMaxConnections { get; set; } = 200;
 
+    /// <summary>
+    /// Lets visitors upload files into shared folders on disk (form on the listing page, POST, PUT).
+    /// Existing files are never overwritten. Off by default: anyone who can open the pages could write to the disk.
+    /// </summary>
+    public bool HttpAllowUpload { get; set; }
+
+    /// <summary>Largest file that can be uploaded, in MB. 0 = no limit.</summary>
+    public int HttpMaxUploadMB { get; set; }
+
     // ---- FTP ----------------------------------------------------------------
 
     public bool FtpEnabled { get; set; } = true;

@@ -235,6 +235,32 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_Upload}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_UploadDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:ToggleSwitch IsChecked="{Binding HttpAllowUpload, Mode=TwoWay}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6" Visibility="{Binding HttpAllowUpload, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_MaxUpload}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_MaxUploadDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:NumberBox MinWidth="140" Maximum="1048576" Minimum="0" MaxDecimalPlaces="0" SmallChange="1" SpinButtonPlacementMode="Compact" Value="{Binding HttpMaxUploadMB, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
               <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_MaxConnections}" />
               <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_MaxConnectionsDesc}" />
             </StackPanel>

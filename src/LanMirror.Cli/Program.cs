@@ -1,5 +1,5 @@
 // Headless LanMirror: shares paths over HTTP and FTP without the GUI (works on Windows, Linux and macOS).
-// Usage: lanmirror [--http 8080] [--ftp 2121] [--bind *] [--lang en|ru] [--user u --password p] <path> [<path> ...]
+// Usage: lanmirror [--http 8080] [--ftp 2121] [--bind *] [--lang en|ru] [--user u --password p] [--upload] <path> [<path> ...]
 //        Without paths the current folder is shared.
 //        A path can be given as "virtual/folder=C:\real\path" to put it into a virtual folder.
 using LanMirror.Core.Models;
@@ -34,10 +34,15 @@ for (int i = 0; i < args.Length; i++)
         case "--pasv": var r = Next().Split('-'); settings.FtpPassivePortMin = int.Parse(r[0]); settings.FtpPassivePortMax = int.Parse(r[1]); break;
         case "--pasv-address": settings.FtpPassiveAddress = Next(); break;
         case "--hidden": settings.ShowHiddenFiles = true; break;
+        case "--upload": settings.HttpAllowUpload = true; break;
+        case "--max-upload": settings.HttpAllowUpload = true; settings.HttpMaxUploadMB = int.Parse(Next()); break;
         case "--qr": showQr = true; break;
         case "-h" or "--help":
             Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--no-http] [--no-ftp] [--bind *] [--name LanMirror] [--lang en|ru] [--user u --password p]");
-            Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [--qr] [virtual/dir=]<path> ...");
+            Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [--qr]");
+            Console.WriteLine("          [--upload] [--max-upload MB] [virtual/dir=]<path> ...");
+            Console.WriteLine("  --upload          let visitors upload files into the shared folders (HTTP; existing files are never overwritten)");
+            Console.WriteLine("  --max-upload MB   largest file that can be uploaded (implies --upload)");
             return 0;
         default: pathsGiven = true; AddPath(a); break;
     }

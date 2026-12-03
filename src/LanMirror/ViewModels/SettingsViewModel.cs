@@ -167,6 +167,14 @@ public sealed class SettingsViewModel : ObservableObject
     public bool HttpDirectoryListing { get => S.HttpDirectoryListing; set => SetServer(S.HttpDirectoryListing, value, (s, v) => s.HttpDirectoryListing = v); }
     public bool HttpAllowZip { get => S.HttpAllowZip; set => SetServer(S.HttpAllowZip, value, (s, v) => s.HttpAllowZip = v); }
     public bool HttpServeIndexHtml { get => S.HttpServeIndexHtml; set => SetServer(S.HttpServeIndexHtml, value, (s, v) => s.HttpServeIndexHtml = v); }
+    public bool HttpAllowUpload { get => S.HttpAllowUpload; set => SetServer(S.HttpAllowUpload, value, (s, v) => s.HttpAllowUpload = v); }
+
+    /// <summary>Largest uploaded file in MB, 0 = no limit (up to 1 TB).</summary>
+    public double? HttpMaxUploadMB
+    {
+        get => S.HttpMaxUploadMB;
+        set => SetServer(S.HttpMaxUploadMB, Clamp(value, 0, 1_048_576, 0), (s, v) => s.HttpMaxUploadMB = v);
+    }
     public bool HttpRequireAuth { get => S.HttpRequireAuth; set => SetServer(S.HttpRequireAuth, value, (s, v) => s.HttpRequireAuth = v); }
     public string HttpUser { get => S.HttpUser; set => SetServer(S.HttpUser, value?.Trim() ?? "", (s, v) => s.HttpUser = v); }
     public string HttpPassword { get => S.HttpPassword; set => SetServer(S.HttpPassword, value ?? "", (s, v) => s.HttpPassword = v); }
