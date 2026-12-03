@@ -8,7 +8,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Company>LanMirror</Company>
     <Product>LanMirror</Product>
-    <Copyright>LanMirror</Copyright>
+    <Copyright>Copyright (c) 2026 alexsys87. MIT License.</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- The release workflow overrides it with the number of the tag (v1.2.3 → 1.2.3). -->
     <Version>1.0.0</Version>
     <NeutralLanguage>en</NeutralLanguage>

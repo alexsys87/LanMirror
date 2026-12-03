@@ -14,6 +14,7 @@ public partial class App : Application
 {
     private SingleInstance? _singleInstance;
     private MainWindow? _window;
+    private QrCodeWindow? _qrWindow;
     private bool _exiting;
 
     public static ConfigStore Config { get; private set; } = null!;
@@ -67,7 +68,7 @@ public partial class App : Application
         LogVm = new LogViewModel();
         SettingsVm = new SettingsViewModel();
 
-        Tray = new TrayIcon(ShowMainWindow, () => _ = ToggleServersAsync(), DashboardVm.OpenFirstHttpUrl, DashboardVm.CopyFirstHttpUrl, () => _ = ExitAsync())
+        Tray = new TrayIcon(ShowMainWindow, () => _ = ToggleServersAsync(), DashboardVm.OpenFirstHttpUrl, DashboardVm.CopyFirstHttpUrl, () => ShowQrCode(null), () => _ = ExitAsync())
         {
             Visible = true,
         };
@@ -120,6 +121,43 @@ public partial class App : Application
         _window.Focus();
     }
 
+    /// <summary>
+    /// Shows the QR code window for <paramref name="url"/>, or for the best address when it is null. The window
+    /// lists the addresses of the running servers; one window is reused.
+    /// </summary>
+    public void ShowQrCode(string? url)
+    {
+        if (_exiting) return;
+        var urls = DashboardVm.ShareableUrls();
+        if (urls.Count == 0)
+        {
+            Notify(Loc.T("Qr_Title"), Loc.T("Qr_NotRunning"), ControlAppearance.Caution, SymbolRegular.Warning24);
+            return;
+        }
+
+        if (_qrWindow is null)
+        {
+            _qrWindow = new QrCodeWindow();
+            _qrWindow.Closed += (_, _) => _qrWindow = null;
+            if (_window is { IsVisible: true } && _window.WindowState != WindowState.Minimized)
+            {
+                _qrWindow.Owner = _window;
+            }
+            else
+            {
+                _qrWindow.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
+            _qrWindow.SetUrls(urls, url);
+            _qrWindow.Show();
+        }
+        else
+        {
+            _qrWindow.SetUrls(urls, url ?? _qrWindow.SelectedUrl);
+            if (_qrWindow.WindowState == WindowState.Minimized) _qrWindow.WindowState = WindowState.Normal;
+        }
+        _qrWindow.Activate();
+    }
+
     public async Task ToggleServersAsync()
     {
         if (Host.IsAnyRunning) await Host.StopAsync();
@@ -138,6 +176,7 @@ public partial class App : Application
             Config.Save();
             Tray?.Dispose();
             _window?.Hide();
+            _qrWindow?.Close();
             var stop = Host.StopAsync();
             await Task.WhenAny(stop, Task.Delay(TimeSpan.FromSeconds(5)));
         }
@@ -160,6 +199,13 @@ public partial class App : Application
         string ftp = Host.FtpState == ServerState.Running ? $"FTP :{s.FtpPort}" : "FTP —";
         string state = Host.IsAnyRunning ? Loc.T("Status_Running") : Loc.T("Status_Stopped");
         Tray.Update(Host.IsAnyRunning, Host.HttpState == ServerState.Running, $"LanMirror — {state}\n{http} · {ftp}");
+        // Keep the open QR window in step with the running servers and current addresses.
+        if (_qrWindow is not null)
+        {
+            var urls = DashboardVm.ShareableUrls();
+            if (urls.Count == 0) _qrWindow.Close();
+            else _qrWindow.SetUrls(urls, _qrWindow.SelectedUrl);
+        }
     }
 
     /// <summary>Shows a short message: snackbar if the window is visible, otherwise a tray balloon.</summary>

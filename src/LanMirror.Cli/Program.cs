@@ -8,6 +8,7 @@ using LanMirror.Core.Services;
 var settings = new ServerSettings();
 var roots = new List<ShareNode>();
 bool pathsGiven = false;
+bool showQr = false;
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -33,9 +34,10 @@ for (int i = 0; i < args.Length; i++)
         case "--pasv": var r = Next().Split('-'); settings.FtpPassivePortMin = int.Parse(r[0]); settings.FtpPassivePortMax = int.Parse(r[1]); break;
         case "--pasv-address": settings.FtpPassiveAddress = Next(); break;
         case "--hidden": settings.ShowHiddenFiles = true; break;
+        case "--qr": showQr = true; break;
         case "-h" or "--help":
             Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--no-http] [--no-ftp] [--bind *] [--name LanMirror] [--lang en|ru] [--user u --password p]");
-            Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [virtual/dir=]<path> ...");
+            Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [--qr] [virtual/dir=]<path> ...");
             return 0;
         default: pathsGiven = true; AddPath(a); break;
     }
@@ -55,12 +57,23 @@ host.ApplySettings(settings);
 host.UpdateShares(roots);
 await host.StartAsync();
 
+var urls = new List<string>();
 foreach (var h in NetworkInfo.GetReachableHosts(settings.BindAddress))
 {
-    if (host.HttpState == ServerState.Running) Console.WriteLine($"  http://{h}:{settings.HttpPort}/");
-    if (host.FtpState == ServerState.Running) Console.WriteLine($"  ftp://{h}:{settings.FtpPort}/");
+    if (host.HttpState == ServerState.Running) urls.Add($"http://{h}:{settings.HttpPort}/");
+    if (host.FtpState == ServerState.Running) urls.Add($"ftp://{h}:{settings.FtpPort}/");
 }
+foreach (var url in urls) Console.WriteLine($"  {url}");
 if (!host.IsAnyRunning) return 1;
+
+// The first address is the best one to open from a phone (see NetworkInfo.GetReachableHosts).
+if (showQr && urls.Count > 0)
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    Console.WriteLine();
+    Console.Write(QrCode.ToText(QrCode.Create(urls[0])));
+    Console.WriteLine($"  {urls[0]}");
+}
 
 var done = new TaskCompletionSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.TrySetResult(); };

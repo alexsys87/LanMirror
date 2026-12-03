@@ -252,4 +252,18 @@
   <sys:String x:Key="Update_Notification">Доступна версия LanMirror {0}. Скачать её можно в «Настройки → Обновления».</sys:String>
   <sys:String x:Key="Update_Log_Found">Доступна новая версия: {0}</sys:String>
   <sys:String x:Key="Update_Log_Downloaded">Обновление скачано: {0}</sys:String>
+
+  <!-- QR code -->
+  <sys:String x:Key="Common_Close">Закрыть</sys:String>
+  <sys:String x:Key="Tray_ShowQr">Показать QR-код</sys:String>
+  <sys:String x:Key="Qr_Button">QR-код</sys:String>
+  <sys:String x:Key="Qr_Show">Показать QR-код</sys:String>
+  <sys:String x:Key="Qr_Title">Открыть на телефоне</sys:String>
+  <sys:String x:Key="Qr_Hint">Наведите камеру телефона на код. Телефон должен быть в той же сети, что и компьютер.</sys:String>
+  <sys:String x:Key="Qr_FtpNote">Камера открывает в браузере только ссылки http. Для ftp:// нужен файловый менеджер или FTP-клиент на телефоне.</sys:String>
+  <sys:String x:Key="Qr_AuthNote">Страница попросит имя пользователя и пароль HTTP.</sys:String>
+  <sys:String x:Key="Qr_NotRunning">Запустите серверы, чтобы получить QR-код.</sys:String>
+  <sys:String x:Key="Qr_Save">Сохранить PNG…</sys:String>
+  <sys:String x:Key="Qr_SaveTitle">Сохранить QR-код</sys:String>
+  <sys:String x:Key="Qr_Saved">QR-код сохранён</sys:String>
 </ResourceDictionary>

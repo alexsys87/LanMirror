@@ -8,6 +8,8 @@
   <ItemGroup>
     <!-- Kestrel: no URL ACL / admin rights needed, robust HTTP/1.1 stack -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- QR codes of the server addresses (MIT) -->
+    <PackageReference Include="QRCoder" Version="1.8.1" />
   </ItemGroup>
 
   <ItemGroup>

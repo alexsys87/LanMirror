@@ -21,6 +21,7 @@ ARG VERSION=1.0.0
 LABEL org.opencontainers.image.title="LanMirror" \
       org.opencontainers.image.description="Share files and folders over HTTP and FTP like a Linux mirror" \
       org.opencontainers.image.source="https://github.com/alexsys87/LanMirror" \
+      org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="$VERSION"
 # The server configures its own ports; the base image's default ASP.NET Core port setting does not apply.
 ENV ASPNETCORE_HTTP_PORTS=

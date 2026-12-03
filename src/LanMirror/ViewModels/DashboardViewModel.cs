@@ -28,6 +28,7 @@ public sealed class DashboardViewModel : ObservableObject
         RestartCommand = new AsyncRelayCommand(() => App.Host.RestartAsync(), () => App.Host.IsAnyRunning);
         CopyCommand = new RelayCommand(p => Copy(p as string));
         OpenCommand = new RelayCommand(p => { if (p is string url) Shell.Open(url); });
+        ShowQrCommand = new RelayCommand(p => App.Current.ShowQrCode(p as string));
         // Browsers dropped ftp:// — Windows Explorer can still browse FTP folders.
         OpenInExplorerCommand = new RelayCommand(p =>
         {
@@ -55,6 +56,7 @@ public sealed class DashboardViewModel : ObservableObject
     public ICommand RestartCommand { get; }
     public ICommand CopyCommand { get; }
     public ICommand OpenCommand { get; }
+    public ICommand ShowQrCommand { get; }
     public ICommand OpenInExplorerCommand { get; }
     public ICommand ResetStatsCommand { get; }
 
@@ -219,4 +221,18 @@ public sealed class DashboardViewModel : ObservableObject
     }
 
     public void CopyFirstHttpUrl() => Copy(FirstHttpUrl);
+
+    /// <summary>
+    /// Addresses of the running servers that another device can open: HTTP first, then FTP. "localhost" is left
+    /// out unless it is the only address (the server listens on 127.0.0.1).
+    /// </summary>
+    public List<string> ShareableUrls()
+    {
+        RefreshUrls();
+        var urls = new List<string>();
+        if (HttpRunning) urls.AddRange(HttpUrls.Select(u => u.Url));
+        if (FtpRunning) urls.AddRange(FtpUrls.Select(u => u.Url));
+        var lan = urls.Where(u => !new Uri(u).IsLoopback).ToList();
+        return lan.Count > 0 ? lan : urls;
+    }
 }
