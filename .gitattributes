@@ -16,3 +16,7 @@
 *.sh text eol=lf
 # Run through its shebang by tests/DevMemTests: a CR would end up in the interpreter name
 tests/DevMemTests/fake-devmem.py text eol=lf
+
+# Read by Docker on Linux: a CR at the end of a RUN line would end up in the command
+Dockerfile text eol=lf
+.dockerignore text eol=lf

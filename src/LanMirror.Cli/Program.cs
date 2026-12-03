@@ -1,11 +1,13 @@
 // Headless LanMirror: shares paths over HTTP and FTP without the GUI (works on Windows, Linux and macOS).
 // Usage: lanmirror [--http 8080] [--ftp 2121] [--bind *] [--lang en|ru] [--user u --password p] <path> [<path> ...]
+//        Without paths the current folder is shared.
 //        A path can be given as "virtual/folder=C:\real\path" to put it into a virtual folder.
 using LanMirror.Core.Models;
 using LanMirror.Core.Services;
 
 var settings = new ServerSettings();
 var roots = new List<ShareNode>();
+bool pathsGiven = false;
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -29,15 +31,23 @@ for (int i = 0; i < args.Length; i++)
         case "--limit": settings.SpeedLimitPerConnectionKBps = int.Parse(Next()); break;
         case "--total-limit": settings.SpeedLimitTotalKBps = int.Parse(Next()); break;
         case "--pasv": var r = Next().Split('-'); settings.FtpPassivePortMin = int.Parse(r[0]); settings.FtpPassivePortMax = int.Parse(r[1]); break;
+        case "--pasv-address": settings.FtpPassiveAddress = Next(); break;
         case "--hidden": settings.ShowHiddenFiles = true; break;
         case "-h" or "--help":
-            Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--bind *] [--lang en|ru] [--user u --password p] [--limit KBps] [--pasv 50000-50100] [virtual/dir=]<path> ...");
+            Console.WriteLine("lanmirror [--http 8080] [--ftp 2121] [--no-http] [--no-ftp] [--bind *] [--name LanMirror] [--lang en|ru] [--user u --password p]");
+            Console.WriteLine("          [--limit KBps] [--total-limit KBps] [--pasv 50000-50100] [--pasv-address host] [--hidden] [virtual/dir=]<path> ...");
             return 0;
-        default: AddPath(a); break;
+        default: pathsGiven = true; AddPath(a); break;
     }
 }
 
-if (roots.Count == 0) AddPath(Environment.CurrentDirectory);
+if (!pathsGiven) AddPath(Environment.CurrentDirectory);
+if (roots.Count == 0)
+{
+    // Never fall back to the current folder when the given paths are missing: it may be the program's own folder.
+    Console.Error.WriteLine("Nothing to share.");
+    return 2;
+}
 
 await using var host = new ServerHost();
 host.LogWritten += e => Console.WriteLine($"{e.Time:HH:mm:ss} [{e.Source}] {e.Level,-7} {e.Client,-15} {e.Message}");
