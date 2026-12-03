@@ -91,6 +91,20 @@ public sealed class FtpServerTests : IAsyncLifetime
         Assert.Equal(554, (await ftp.CommandAsync("RETR /pub/data.bin")).Code);
     }
 
+    // A client may send the next command as soon as it has the 226 reply (RFC 959): the server must not
+    // still consider the previous transfer busy then.
+    [Fact]
+    public async Task Back_to_back_transfers_on_one_connection()
+    {
+        await using var ftp = await LoginAsync();
+
+        for (int i = 0; i < 100; i++)
+        {
+            Assert.Equal(TestServer.HelloContent, Encoding.UTF8.GetString(await ftp.RetrieveAsync("/pub/hello.txt")));
+            Assert.Contains("hello.txt", Encoding.UTF8.GetString(await ftp.TransferAsync("NLST /pub", extended: true)));
+        }
+    }
+
     [Fact]
     public async Task Server_is_read_only()
     {
