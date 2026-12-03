@@ -10,7 +10,7 @@ param(
     [string]$OutputDirectory = 'artifacts/winget',
     [string]$PackageIdentifier = 'alexsys87.LanMirror',
     [string]$Repository = 'https://github.com/alexsys87/LanMirror',
-    [string]$License = 'Proprietary',
+    [string]$License = 'MIT',
     [string]$ReleaseDate = (Get-Date -AsUTC -Format 'yyyy-MM-dd')
 )
 $ErrorActionPreference = 'Stop'
@@ -104,6 +104,8 @@ Author: alexsys87
 PackageName: LanMirror
 PackageUrl: $Repository
 License: $License
+LicenseUrl: $Repository/blob/main/LICENSE
+Copyright: Copyright (c) 2026 alexsys87
 ShortDescription: Share files and folders over HTTP and FTP from Windows, like a Linux mirror.
 Description: |-
   LanMirror publishes files and folders of your PC to the local network over HTTP and FTP.
@@ -131,6 +133,7 @@ PackageLocale: ru-RU
 Publisher: alexsys87
 PackageName: LanMirror
 License: $License
+LicenseUrl: $Repository/blob/main/LICENSE
 ShortDescription: Раздача файлов и папок по HTTP и FTP с компьютера на Windows, как зеркало Linux.
 Description: |-
   LanMirror открывает доступ к файлам и папкам компьютера в локальной сети по HTTP и FTP.

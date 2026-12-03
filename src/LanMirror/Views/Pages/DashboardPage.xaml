@@ -115,6 +115,15 @@
           <ui:Button
             Margin="0,0,8,0"
             Appearance="Secondary"
+            Command="{Binding ShowQrCommand}"
+            Content="{DynamicResource Qr_Button}"
+            Icon="{ui:SymbolIcon QrCode24}"
+            IsEnabled="{Binding IsAnyRunning}"
+            ToolTip="{DynamicResource Qr_Title}"
+          />
+          <ui:Button
+            Margin="0,0,8,0"
+            Appearance="Secondary"
             Command="{Binding RestartCommand}"
             Content="{DynamicResource Dash_Restart}"
             Icon="{ui:SymbolIcon ArrowClockwise24}"
@@ -205,6 +214,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Style="{StaticResource UrlText}" Text="{Binding Url}" ToolTip="{Binding Url}" />
                   <ui:Button
@@ -219,6 +229,16 @@
                   />
                   <ui:Button
                     Grid.Column="2"
+                    Padding="6"
+                    Appearance="Transparent"
+                    BorderThickness="0"
+                    Command="{Binding DataContext.ShowQrCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                    CommandParameter="{Binding Url}"
+                    Icon="{ui:SymbolIcon QrCode24}"
+                    ToolTip="{DynamicResource Qr_Show}"
+                  />
+                  <ui:Button
+                    Grid.Column="3"
                     Padding="6"
                     Appearance="Transparent"
                     BorderThickness="0"
@@ -291,6 +311,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Style="{StaticResource UrlText}" Text="{Binding Url}" ToolTip="{Binding Url}" />
                   <ui:Button
@@ -305,6 +326,16 @@
                   />
                   <ui:Button
                     Grid.Column="2"
+                    Padding="6"
+                    Appearance="Transparent"
+                    BorderThickness="0"
+                    Command="{Binding DataContext.ShowQrCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                    CommandParameter="{Binding Url}"
+                    Icon="{ui:SymbolIcon QrCode24}"
+                    ToolTip="{DynamicResource Qr_Show}"
+                  />
+                  <ui:Button
+                    Grid.Column="3"
                     Padding="6"
                     Appearance="Transparent"
                     BorderThickness="0"

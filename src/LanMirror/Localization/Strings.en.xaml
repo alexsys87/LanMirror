@@ -252,4 +252,18 @@
   <sys:String x:Key="Update_Notification">LanMirror {0} is available. Open Settings → Updates to download it.</sys:String>
   <sys:String x:Key="Update_Log_Found">New version available: {0}</sys:String>
   <sys:String x:Key="Update_Log_Downloaded">Update downloaded: {0}</sys:String>
+
+  <!-- QR code -->
+  <sys:String x:Key="Common_Close">Close</sys:String>
+  <sys:String x:Key="Tray_ShowQr">Show QR code</sys:String>
+  <sys:String x:Key="Qr_Button">QR code</sys:String>
+  <sys:String x:Key="Qr_Show">Show QR code</sys:String>
+  <sys:String x:Key="Qr_Title">Open on a phone</sys:String>
+  <sys:String x:Key="Qr_Hint">Point the phone camera at the code. The phone must be on the same network as this computer.</sys:String>
+  <sys:String x:Key="Qr_FtpNote">Cameras open http links in the browser. For ftp:// use a file manager or an FTP client on the phone.</sys:String>
+  <sys:String x:Key="Qr_AuthNote">The page will ask for the HTTP user name and password.</sys:String>
+  <sys:String x:Key="Qr_NotRunning">Start the servers to get a QR code.</sys:String>
+  <sys:String x:Key="Qr_Save">Save PNG…</sys:String>
+  <sys:String x:Key="Qr_SaveTitle">Save the QR code</sys:String>
+  <sys:String x:Key="Qr_Saved">QR code saved</sys:String>
 </ResourceDictionary>

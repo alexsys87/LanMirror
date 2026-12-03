@@ -70,6 +70,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
           labels: |
             org.opencontainers.image.title=LanMirror
+            org.opencontainers.image.licenses=MIT
             org.opencontainers.image.description=Share files and folders over HTTP and FTP like a Linux mirror
 
       - if: startsWith(github.ref, 'refs/tags/v')

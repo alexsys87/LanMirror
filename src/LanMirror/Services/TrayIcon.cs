@@ -21,8 +21,9 @@ public sealed class TrayIcon : IDisposable
     private readonly MenuItem _toggleItem;
     private readonly MenuItem _copyHttpItem;
     private readonly MenuItem _openBrowserItem;
+    private readonly MenuItem _qrItem;
 
-    public TrayIcon(Action showWindow, Action toggleServers, Action openInBrowser, Action copyHttpLink, Action exit)
+    public TrayIcon(Action showWindow, Action toggleServers, Action openInBrowser, Action copyHttpLink, Action showQrCode, Action exit)
     {
         _icon = new WinForms.NotifyIcon
         {
@@ -49,6 +50,8 @@ public sealed class TrayIcon : IDisposable
         _menu.Items.Add(_openBrowserItem);
         _copyHttpItem = Item("Tray_CopyLink", SymbolRegular.Copy24, copyHttpLink);
         _menu.Items.Add(_copyHttpItem);
+        _qrItem = Item("Tray_ShowQr", SymbolRegular.QrCode24, showQrCode);
+        _menu.Items.Add(_qrItem);
         _menu.Items.Add(new Separator());
         _menu.Items.Add(Item("Tray_Exit", SymbolRegular.Power24, exit));
     }
@@ -65,6 +68,7 @@ public sealed class TrayIcon : IDisposable
         _toggleItem.Icon = new SymbolIcon { Symbol = running ? SymbolRegular.Stop24 : SymbolRegular.Play24 };
         _openBrowserItem.IsEnabled = httpRunning;
         _copyHttpItem.IsEnabled = httpRunning;
+        _qrItem.IsEnabled = running;
         // NotifyIcon.Text is limited to 127 characters.
         _icon.Text = tooltip.Length > 127 ? tooltip[..127] : tooltip;
     }

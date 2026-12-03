@@ -319,10 +319,10 @@ internal sealed class FtpSession
                 return true;
 
             case "ABOR":
-                if (TransferBusy)
+                if (TransferBusy && _transfer is { } running)
                 {
                     _transferCts?.Cancel();
-                    try { await _transfer; } catch { }
+                    try { await running; } catch { }
                     await ReplyAsync(226, "ABOR command successful.");
                 }
                 else
