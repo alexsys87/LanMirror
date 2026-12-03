@@ -169,7 +169,7 @@
   <sys:String x:Key="Settings_SpeedTotalDesc">For all downloads together (HTTP + FTP). 0 — unlimited.</sys:String>
   <sys:String x:Key="Settings_Servers">Servers</sys:String>
   <sys:String x:Key="Settings_Http">HTTP server</sys:String>
-  <sys:String x:Key="Settings_HttpDesc">Folder listing in the style of Linux mirrors, resumable downloads, ZIP of folders.</sys:String>
+  <sys:String x:Key="Settings_HttpDesc">Folder listing in the style of Linux mirrors, resumable downloads, ZIP of folders, uploads.</sys:String>
   <sys:String x:Key="Settings_Port">Port</sys:String>
   <sys:String x:Key="Settings_HttpPortDesc">Default 8080. Port 80 lets you omit it from the address.</sys:String>
   <sys:String x:Key="Settings_Listing">Directory listing</sys:String>
@@ -178,6 +178,10 @@
   <sys:String x:Key="Settings_ZipDesc">Adds a button that streams the whole folder as one archive.</sys:String>
   <sys:String x:Key="Settings_IndexHtml">Serve index.html</sys:String>
   <sys:String x:Key="Settings_IndexHtmlDesc">If a folder contains index.html, show it instead of the listing (simple website hosting).</sys:String>
+  <sys:String x:Key="Settings_Upload">Upload files to this PC</sys:String>
+  <sys:String x:Key="Settings_UploadDesc">An "Upload files" button and drag &amp; drop on folder pages: send files from a phone or another computer into the shared folders on disk. Existing files are never overwritten. If the network has devices you do not trust, turn on the password as well.</sys:String>
+  <sys:String x:Key="Settings_MaxUpload">Maximum file size, MB</sys:String>
+  <sys:String x:Key="Settings_MaxUploadDesc">0 — no limit (as long as the disk has space).</sys:String>
   <sys:String x:Key="Settings_MaxConnections">Maximum connections</sys:String>
   <sys:String x:Key="Settings_MaxConnectionsDesc">Extra clients are refused.</sys:String>
   <sys:String x:Key="Settings_HttpAuth">Require password</sys:String>

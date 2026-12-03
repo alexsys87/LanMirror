@@ -20,7 +20,7 @@ using Microsoft.Net.Http.Headers;
 namespace LanMirror.Core.Http;
 
 /// <summary>HTTP file server based on Kestrel (no admin rights / URL ACL required).</summary>
-public sealed class HttpFileServer : IAsyncDisposable
+public sealed partial class HttpFileServer : IAsyncDisposable
 {
     private static readonly FileExtensionContentTypeProvider ContentTypes = CreateContentTypes();
 
@@ -111,10 +111,11 @@ public sealed class HttpFileServer : IAsyncDisposable
         res.Headers["X-Content-Type-Options"] = "nosniff";
 
         bool isHead = HttpMethods.IsHead(req.Method);
-        if (!isHead && !HttpMethods.IsGet(req.Method))
+        bool isUpload = HttpMethods.IsPost(req.Method) || HttpMethods.IsPut(req.Method);
+        if (!isHead && !HttpMethods.IsGet(req.Method) && !(isUpload && s.HttpAllowUpload))
         {
             res.StatusCode = StatusCodes.Status405MethodNotAllowed;
-            res.Headers.Allow = "GET, HEAD";
+            res.Headers.Allow = s.HttpAllowUpload ? "GET, HEAD, POST, PUT" : "GET, HEAD";
             return;
         }
 
@@ -129,6 +130,12 @@ public sealed class HttpFileServer : IAsyncDisposable
         }
 
         string path = req.Path.HasValue ? req.Path.Value! : "/";
+        if (isUpload)
+        {
+            await HandleUploadAsync(ctx, path, client);
+            return;
+        }
+
         var item = _host.Vfs.Resolve(path);
 
         if (item is null)
@@ -188,7 +195,8 @@ public sealed class HttpFileServer : IAsyncDisposable
 
             string col = req.Query["C"].ToString().ToUpperInvariant() switch { "M" => "M", "S" => "S", _ => "N" };
             bool desc = string.Equals(req.Query["O"], "D", StringComparison.OrdinalIgnoreCase);
-            string html = ListingPage.Render(item, items, col, desc, s.HttpAllowZip, s.ServerName);
+            long? uploadLimit = CanUploadTo(item, s) ? MaxUploadBytes(s) ?? 0 : null;
+            string html = ListingPage.Render(item, items, col, desc, s.HttpAllowZip, uploadLimit, s.ServerName);
             byte[] body = Encoding.UTF8.GetBytes(html);
             res.ContentType = "text/html; charset=utf-8";
             res.ContentLength = body.Length;
@@ -537,6 +545,7 @@ internal sealed class EmbeddedLifetime : IHostLifetime
 internal static class WebLog
 {
     public static string Aborted => WebText.Language == "ru" ? "прервано клиентом" : "aborted by client";
+    public static string Uploaded => WebText.Language == "ru" ? "ЗАГРУЖЕН" : "UPLOADED";
 }
 
 /// <summary>Write-only wrapper that counts bytes and applies speed limits (used for ZIP streaming).</summary>

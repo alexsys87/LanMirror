@@ -32,6 +32,12 @@ internal static class ListingPage
         .ic{display:inline-block;width:18px;margin-right:8px;text-align:center}
         .empty{padding:24px;color:var(--muted);text-align:center}
         footer{padding:0 28px 24px;color:var(--muted);font-size:12px}
+        form.up{display:contents} form.up input[type=file]{display:none}
+        .bar label.btn,.bar button.btn{padding:6px 12px;border-radius:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-weight:500;cursor:pointer}
+        .bar .st{color:var(--muted);font-size:13px} .bar .st.err{color:#c42b1c}
+        body.drag main{outline:2px dashed var(--accent);outline-offset:-6px;border-radius:8px}
+        #dz{display:none;position:fixed;inset:auto 0 0 0;padding:14px;text-align:center;background:var(--accent);color:#fff;font-weight:500}
+        @media (prefers-color-scheme:dark){#dz{color:#000}} body.drag #dz{display:block}
         @media (max-width:640px){td.m,th.m{display:none} header,main,footer{padding-left:12px;padding-right:12px}}
         """;
 
@@ -43,7 +49,8 @@ internal static class ListingPage
         </script>
         """;
 
-    public static string Render(VfsItem dir, List<VfsItem> items, string sortColumn, bool descending, bool allowZip, string serverName)
+    /// <param name="uploadLimit">null: no upload form; 0: upload without a size limit; otherwise the largest file in bytes.</param>
+    public static string Render(VfsItem dir, List<VfsItem> items, string sortColumn, bool descending, bool allowZip, long? uploadLimit, string serverName)
     {
         string path = dir.VirtualPath.EndsWith('/') ? dir.VirtualPath : dir.VirtualPath + "/";
         var sb = new StringBuilder(8192 + items.Count * 256);
@@ -73,6 +80,16 @@ internal static class ListingPage
         sb.Append("<div class=\"bar\"><input id=\"f\" type=\"search\" placeholder=\"").Append(Attr(WebText.T("Filter"))).Append("\" autocomplete=\"off\">");
         if (allowZip && items.Count > 0)
             sb.Append("<a class=\"btn\" href=\"?zip\" rel=\"nofollow\">⬇ ").Append(Enc(WebText.T("Zip"))).Append("</a>");
+        if (uploadLimit is { } limit)
+        {
+            // Works without JavaScript too (the <noscript> button posts the form); the script adds progress and drag & drop.
+            sb.Append("<form class=\"up\" id=\"u\" method=\"post\" enctype=\"multipart/form-data\" data-max=\"").Append(limit).Append("\">")
+              .Append("<label class=\"btn\" title=\"").Append(Attr(limit > 0 ? string.Format(WebText.T("UploadLimit"), WebText.FormatSize(limit)) : WebText.T("UploadDrop"))).Append("\">")
+              .Append("<input id=\"uf\" type=\"file\" name=\"file\" multiple>⬆ ").Append(Enc(WebText.T("Upload"))).Append("</label>")
+              .Append("<noscript><style>form.up input[type=file]{display:inline}</style><button class=\"btn\" type=\"submit\">")
+              .Append(Enc(WebText.T("UploadSend"))).Append("</button></noscript>")
+              .Append("<span id=\"us\" class=\"st\" role=\"status\"></span></form>");
+        }
         sb.Append("<span class=\"info\">")
           .Append(Enc(string.Format(culture, WebText.T("Items"), dirs, files, WebText.FormatSize(totalSize))))
           .Append("</span></div>");
@@ -106,9 +123,44 @@ internal static class ListingPage
 
         sb.Append("</tbody></table>");
         if (items.Count == 0) sb.Append("<div class=\"empty\">").Append(Enc(WebText.T("Empty"))).Append("</div>");
-        sb.Append("</main><footer>").Append(Enc(WebText.T("Powered"))).Append("</footer>").Append(Script).Append("</body></html>");
+        sb.Append("</main><footer>").Append(Enc(WebText.T("Powered"))).Append("</footer>").Append(Script);
+        if (uploadLimit is not null)
+        {
+            var texts = new Dictionary<string, string>
+            {
+                ["drop"] = WebText.T("UploadDrop"),
+                ["progress"] = WebText.T("Uploading"),
+                ["failed"] = WebText.T("UploadFailed"),
+                ["tooLarge"] = WebText.T("UploadTooLarge"),
+                ["limit"] = uploadLimit > 0 ? WebText.FormatSize(uploadLimit.Value) : "",
+            };
+            // The JSON encoder escapes <, > and &, so the strings cannot close the script element.
+            sb.Append("<div id=\"dz\">").Append(Enc(WebText.T("UploadDrop"))).Append("</div><script>var T=")
+              .Append(System.Text.Json.JsonSerializer.Serialize(texts)).Append(';').Append(UploadScript).Append("</script>");
+        }
+        sb.Append("</body></html>");
         return sb.ToString();
     }
+
+    private const string UploadScript = """
+        (function(){var u=document.getElementById('u'),f=document.getElementById('uf'),st=document.getElementById('us'),busy=false,depth=0;
+        function msg(t,err){st.textContent=t;st.className=err?'st err':'st';}
+        function send(files){if(busy||!files||!files.length)return;var max=+u.getAttribute('data-max');
+        for(var i=0;i<files.length;i++){if(max&&files[i].size>max){msg(T.tooLarge.replace('{0}',files[i].name).replace('{1}',T.limit),true);return;}}
+        var fd=new FormData();for(var j=0;j<files.length;j++)fd.append('file',files[j],files[j].name);
+        var x=new XMLHttpRequest();x.open('POST',location.pathname);x.setRequestHeader('Accept','application/json');busy=true;msg(T.progress.replace('{0}','0'));
+        x.upload.onprogress=function(e){if(e.lengthComputable)msg(T.progress.replace('{0}',Math.floor(e.loaded*100/e.total)));};
+        x.onload=function(){busy=false;if(x.status===201){location.reload();return;}var t=T.failed+' ('+x.status+')';
+        try{t=T.failed+': '+JSON.parse(x.responseText).error;}catch(e){}msg(t,true);f.value='';};
+        x.onerror=function(){busy=false;msg(T.failed,true);f.value='';};x.send(fd);}
+        f.addEventListener('change',function(){send(f.files);});
+        u.addEventListener('submit',function(e){e.preventDefault();send(f.files);});
+        function has(e){return e.dataTransfer&&[].indexOf.call(e.dataTransfer.types,'Files')>=0;}
+        document.addEventListener('dragenter',function(e){if(!has(e))return;depth++;document.body.className='drag';});
+        document.addEventListener('dragleave',function(e){if(!has(e))return;if(--depth<=0){depth=0;document.body.className='';}});
+        document.addEventListener('dragover',function(e){if(has(e))e.preventDefault();});
+        document.addEventListener('drop',function(e){if(!has(e))return;e.preventDefault();depth=0;document.body.className='';send(e.dataTransfer.files);});})();
+        """;
 
     public static string ErrorPage(int status, string title, string text, string serverName)
     {

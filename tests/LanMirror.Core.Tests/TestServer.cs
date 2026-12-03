@@ -42,6 +42,26 @@ internal sealed class TestServer : IAsyncDisposable
 
     public static async Task<TestServer> StartAsync(Action<ServerSettings>? configure = null, Action<string, List<ShareNode>>? shares = null)
     {
+        // A free port can be taken by another test (or test run) before the server binds it: try other ports then.
+        for (int attempt = 1; ; attempt++)
+        {
+            var server = await StartOnceAsync(configure, shares);
+            var host = server.Host;
+            bool httpOk = !server.Settings.HttpEnabled || host.HttpState == ServerState.Running;
+            bool ftpOk = !server.Settings.FtpEnabled || host.FtpState == ServerState.Running;
+            if (httpOk && ftpOk) return server;
+
+            await server.DisposeAsync();
+            if (attempt == 5)
+            {
+                Assert.True(httpOk, host.HttpError);
+                Assert.True(ftpOk, host.FtpError);
+            }
+        }
+    }
+
+    private static async Task<TestServer> StartOnceAsync(Action<ServerSettings>? configure, Action<string, List<ShareNode>>? shares)
+    {
         var temp = new TempDir();
         int passivePort = FreePort();
         var settings = new ServerSettings
@@ -77,8 +97,6 @@ internal sealed class TestServer : IAsyncDisposable
             host.ApplySettings(settings);
             host.UpdateShares(roots);
             await host.StartAsync();
-            if (settings.HttpEnabled) Assert.True(host.HttpState == ServerState.Running, host.HttpError);
-            if (settings.FtpEnabled) Assert.True(host.FtpState == ServerState.Running, host.FtpError);
             return server;
         }
         catch
