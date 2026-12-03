@@ -110,6 +110,7 @@ public sealed class ConfigStore
                 cfg.Shares ??= [];
                 cfg.Server.HttpPassword = Unprotect(cfg.Server.HttpPassword);
                 cfg.Server.FtpPassword = Unprotect(cfg.Server.FtpPassword);
+                cfg.Server.SftpPassword = Unprotect(cfg.Server.SftpPassword);
                 Config = cfg;
                 return;
             }
@@ -145,6 +146,7 @@ public sealed class ConfigStore
             };
             copy.Server.HttpPassword = Protect(Config.Server.HttpPassword);
             copy.Server.FtpPassword = Protect(Config.Server.FtpPassword);
+            copy.Server.SftpPassword = Protect(Config.Server.SftpPassword);
 
             string tmp = ConfigPath + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(copy, Json), Encoding.UTF8);

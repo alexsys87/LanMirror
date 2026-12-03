@@ -283,4 +283,23 @@
   <sys:String x:Key="Qr_Save">Сохранить PNG…</sys:String>
   <sys:String x:Key="Qr_SaveTitle">Сохранить QR-код</sys:String>
   <sys:String x:Key="Qr_Saved">QR-код сохранён</sys:String>
+
+  <!-- SFTP -->
+  <sys:String x:Key="Dash_SftpAnonymous">Анонимный доступ, только чтение.</sys:String>
+  <sys:String x:Key="Dash_SftpUser">Вход: {0}, только чтение.</sys:String>
+  <sys:String x:Key="Dash_SftpUserWrite">Вход: {0}, чтение и запись.</sys:String>
+  <sys:String x:Key="Dash_SftpHostKey">Ключ сервера:</sys:String>
+  <sys:String x:Key="Dash_SftpHint">Шифрованный доступ для WinSCP, FileZilla, Total Commander, rclone и sftp. При первом подключении клиент покажет ключ сервера — он должен совпасть с указанным выше.</sys:String>
+  <sys:String x:Key="Qr_SftpNote">Откройте sftp:// в приложении с поддержкой SFTP (например, в файловом менеджере).</sys:String>
+  <sys:String x:Key="Settings_Sftp">SFTP-сервер</sys:String>
+  <sys:String x:Key="Settings_SftpDesc">Передача файлов по SSH: шифрование, докачка; для WinSCP, FileZilla, rclone и sftp. По умолчанию выключен.</sys:String>
+  <sys:String x:Key="Settings_SftpPortDesc">По умолчанию 2222. Стандартный порт 22 может быть занят SSH-сервером Windows.</sys:String>
+  <sys:String x:Key="Settings_SftpUserDesc">Учётная запись для SFTP; вход по ключам не поддерживается.</sys:String>
+  <sys:String x:Key="Settings_SftpWrite">Изменение файлов через SFTP</sys:String>
+  <sys:String x:Key="Settings_SftpWriteDesc">Разрешить загружать, заменять, удалять и переименовывать файлы и папки внутри раздаваемых папок на диске. Только пользователю с паролем; сами элементы раздачи изменить нельзя.</sys:String>
+  <sys:String x:Key="Settings_SftpAnonymousDesc">Вход с любым именем и паролем, только чтение. Пользователю выше пароль всё равно нужен.</sys:String>
+  <sys:String x:Key="Settings_SftpNoPassword">Изменение файлов включено, а пароль не задан: изменить файлы сможет любой, кто знает имя пользователя.</sys:String>
+  <sys:String x:Key="Settings_SftpPortEqual">SFTP не может использовать порт HTTP или FTP.</sys:String>
+  <sys:String x:Key="Settings_SftpHostKey">Ключ сервера</sys:String>
+  <sys:String x:Key="Settings_SftpHostKeyDesc">Отпечаток этого сервера; сравните его с тем, что клиент покажет при первом подключении.</sys:String>
 </ResourceDictionary>

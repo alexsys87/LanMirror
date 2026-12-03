@@ -143,7 +143,7 @@ public sealed partial class HttpFileServer
         if (UploadNames.Sanitize(name) != name) throw new UploadException(400, WebText.T("UploadBadName"));
 
         var dir = ResolveUploadFolder(VirtualFileSystem.JoinPath(segments.Take(segments.Count - 1)));
-        if (_host.Vfs.Resolve(path) is not null || Exists(Path.Combine(dir.PhysicalPath!, name)))
+        if (_host.Vfs.Resolve(path) is not null || DiskOps.Exists(Path.Combine(dir.PhysicalPath!, name)))
             throw new UploadException(409, WebText.T("UploadExists"));
 
         long? max = MaxUploadBytes(_host.Settings);
@@ -168,7 +168,7 @@ public sealed partial class HttpFileServer
     {
         string folder = dir.PhysicalPath!;
         long? announced = ctx.Request.ContentLength;
-        if (announced > 0 && FreeSpace(folder) is { } free && free < announced)
+        if (announced > 0 && DiskOps.FreeSpace(folder) is { } free && free < announced)
             throw new UploadException(507, WebText.T("UploadDiskFull"));
 
         string temp = Path.Combine(folder, UploadTempPrefix + Guid.NewGuid().ToString("N") + ".part");
@@ -209,7 +209,7 @@ public sealed partial class HttpFileServer
         {
             throw new UploadException(403, WebText.T("UploadDenied"));
         }
-        catch (IOException ex) when (IsDiskFull(folder, ex))
+        catch (IOException ex) when (DiskOps.IsDiskFull(folder, ex))
         {
             throw new UploadException(507, WebText.T("UploadDiskFull"));
         }
@@ -233,15 +233,15 @@ public sealed partial class HttpFileServer
         {
             string candidate = unique ? NameRules.MakeUnique(name, taken) : name;
             string target = Path.Combine(dir.PhysicalPath!, candidate);
-            if (!taken.Contains(candidate) && !Exists(target))
+            if (!taken.Contains(candidate) && !DiskOps.Exists(target))
             {
                 try
                 {
                     File.Move(temp, target, overwrite: false);
-                    Unhide(target);
+                    DiskOps.Unhide(target);
                     return candidate;
                 }
-                catch (IOException) when (Exists(target))
+                catch (IOException) when (DiskOps.Exists(target))
                 {
                     // Taken in the meantime by another upload.
                 }
@@ -251,16 +251,6 @@ public sealed partial class HttpFileServer
         }
         throw new UploadException(409, WebText.T("UploadExists"));
     }
-
-    /// <summary>The temporary file is hidden on Windows; the finished one must not be.</summary>
-    private static void Unhide(string path)
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        try { File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.Hidden); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-    }
-
-    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 
     private static string? FileNameOf(ContentDispositionHeaderValue? cd)
     {
@@ -282,18 +272,6 @@ public sealed partial class HttpFileServer
         return o.Scheme == req.Scheme
                && string.Equals(o.Host, req.Host.Host, StringComparison.OrdinalIgnoreCase)
                && o.Port == port;
-    }
-
-    private static long? FreeSpace(string folder)
-    {
-        try { return new DriveInfo(folder).AvailableFreeSpace; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
-    }
-
-    private static bool IsDiskFull(string folder, IOException ex)
-    {
-        const int ErrorHandleDiskFull = unchecked((int)0x80070027), ErrorDiskFull = unchecked((int)0x80070070);
-        return ex.HResult is ErrorHandleDiskFull or ErrorDiskFull || FreeSpace(folder) < 1024 * 1024;
     }
 
     private static string UrlOf(string virtualPath) =>

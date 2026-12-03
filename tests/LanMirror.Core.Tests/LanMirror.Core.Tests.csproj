@@ -12,6 +12,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
     <!-- Reads the generated QR codes back -->
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <!-- An independent SSH/SFTP client for the SFTP server tests -->
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
   <ItemGroup>

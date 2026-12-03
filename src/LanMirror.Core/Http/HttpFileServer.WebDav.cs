@@ -349,7 +349,7 @@ public sealed partial class HttpFileServer
         var existing = _host.Vfs.Resolve(path);
         if (existing is not null && (existing.IsDirectory || !CanChange(existing)))
             throw new UploadException(existing.IsDirectory ? 405 : 403, WebText.T("UploadNotHere"));
-        if (existing is null && Exists(target)) throw new UploadException(403, WebText.T("UploadExists")); // hidden
+        if (existing is null && DiskOps.Exists(target)) throw new UploadException(403, WebText.T("UploadExists")); // hidden
 
         var bodySize = ctx.Features.Get<IHttpMaxRequestBodySizeFeature>();
         if (bodySize is { IsReadOnly: false }) bodySize.MaxRequestBodySize = null;
@@ -363,7 +363,7 @@ public sealed partial class HttpFileServer
             if (mtime is not null) File.SetLastWriteTimeUtc(temp, mtime.Value);
             // A rename over the old file: readers see either the old or the new file, never a partial one.
             File.Move(temp, target, overwrite: true);
-            Unhide(target);
+            DiskOps.Unhide(target);
             return name;
         }, client);
 
@@ -375,7 +375,7 @@ public sealed partial class HttpFileServer
     {
         if (_host.Vfs.Resolve(path) is not null) throw new UploadException(405, WebText.T("UploadExists"));
         var (_, _, target) = ResolveNewEntry(path);
-        if (Exists(target)) throw new UploadException(405, WebText.T("UploadExists"));
+        if (DiskOps.Exists(target)) throw new UploadException(405, WebText.T("UploadExists"));
         if (ctx.Request.ContentLength > 0 || ctx.Request.Headers.TransferEncoding.Count > 0)
         {
             await ctx.Request.Body.DrainAsync(ctx.RequestAborted);
@@ -392,21 +392,9 @@ public sealed partial class HttpFileServer
         var item = _host.Vfs.Resolve(path) ?? throw new UploadException(404, string.Format(WebText.T("NotFoundText"), path));
         if (!CanChange(item)) throw new UploadException(403, WebText.T("UploadNotHere"));
 
-        DeletePhysical(item.PhysicalPath!, item.IsDirectory);
+        DiskOps.Delete(item.PhysicalPath!, item.IsDirectory);
         _host.Write("WebDAV", LogLevel.Info, client, $"DELETE {item.VirtualPath}");
         ctx.Response.StatusCode = StatusCodes.Status204NoContent;
-    }
-
-    private static void DeletePhysical(string path, bool isDirectory)
-    {
-        if (!isDirectory)
-        {
-            File.Delete(path);
-            return;
-        }
-        // A symbolic link or junction is removed itself; what it points to is left alone.
-        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) Directory.Delete(path, recursive: false);
-        else Directory.Delete(path, recursive: true);
     }
 
     // ---- COPY, MOVE --------------------------------------------------------------------------------
@@ -434,24 +422,24 @@ public sealed partial class HttpFileServer
         if (!caseRename)
         {
             var existing = _host.Vfs.Resolve(destPath);
-            if (existing is not null || Exists(target))
+            if (existing is not null || DiskOps.Exists(target))
             {
                 if (req.Headers["Overwrite"].ToString().Trim().Equals("F", StringComparison.OrdinalIgnoreCase))
                     throw new UploadException(412, WebText.T("UploadExists"));
                 if (existing is null || !CanChange(existing)) throw new UploadException(403, WebText.T("UploadNotHere"));
-                DeletePhysical(target, existing.IsDirectory);
+                DiskOps.Delete(target, existing.IsDirectory);
                 replaced = true;
             }
         }
 
         if (move)
         {
-            MovePhysical(sourcePhysical, target, source.IsDirectory);
+            DiskOps.Move(sourcePhysical, target, source.IsDirectory);
         }
         else if (source.IsDirectory)
         {
             bool shallow = req.Headers["Depth"].ToString().Trim() == "0";
-            CopyDirectory(sourcePhysical, target, shallow ? 0 : 64);
+            DiskOps.CopyDirectory(sourcePhysical, target, shallow ? 0 : 64);
         }
         else
         {
@@ -486,44 +474,6 @@ public sealed partial class HttpFileServer
         return Uri.UnescapeDataString(rawPath);
     }
 
-    private static void MovePhysical(string source, string target, bool isDirectory)
-    {
-        if (!isDirectory)
-        {
-            File.Move(source, target, overwrite: false); // copies when the target is on another disk
-            return;
-        }
-        try
-        {
-            Directory.Move(source, target);
-        }
-        catch (IOException) when (!Exists(target) && Exists(source))
-        {
-            // Another disk: copy, then remove the original.
-            CopyDirectory(source, target, 64);
-            Directory.Delete(source, recursive: true);
-        }
-    }
-
-    private static void CopyDirectory(string source, string target, int depth)
-    {
-        Directory.CreateDirectory(target);
-        if (depth <= 0) return;
-        foreach (var entry in new DirectoryInfo(source).EnumerateFileSystemInfos())
-        {
-            string to = Path.Combine(target, entry.Name);
-            if ((entry.Attributes & FileAttributes.Directory) == 0)
-            {
-                File.Copy(entry.FullName, to, overwrite: false);
-            }
-            else if ((entry.Attributes & FileAttributes.ReparsePoint) == 0)
-            {
-                // Links to folders are not followed: they could lead out of the share or into a loop.
-                CopyDirectory(entry.FullName, to, depth - 1);
-            }
-        }
-    }
-
     // ---- LOCK ------------------------------------------------------------------------------------------
 
     private async Task LockAsync(HttpContext ctx, string path)
@@ -547,7 +497,7 @@ public sealed partial class HttpFileServer
             {
                 // RFC 4918 9.10.4: locking a name that does not exist creates an empty file (Finder and Office do this).
                 var (_, _, target) = ResolveNewEntry(path);
-                if (Exists(target)) throw new UploadException(403, WebText.T("UploadExists"));
+                if (DiskOps.Exists(target)) throw new UploadException(403, WebText.T("UploadExists"));
                 await using (new FileStream(target, FileMode.CreateNew, FileAccess.Write)) { }
                 created = true;
             }

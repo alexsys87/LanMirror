@@ -477,6 +477,123 @@
           </Grid>
       </StackPanel>
     </ui:CardExpander>
+    <ui:CardExpander Margin="0,0,0,4" Icon="{ui:SymbolIcon LockClosed24}" IsExpanded="True" ContentPadding="20,8,20,12">
+      <ui:CardExpander.Header>
+        <StackPanel>
+          <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_Sftp}" />
+          <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_SftpDesc}" />
+        </StackPanel>
+      </ui:CardExpander.Header>
+      <StackPanel>
+          <TextBlock
+            Margin="0,4,0,4"
+            Foreground="{DynamicResource SystemFillColorCautionBrush}"
+            Text="{Binding SftpWarning}"
+            TextWrapping="Wrap"
+          >
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SftpWarning}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_Port}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_SftpPortDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:NumberBox MinWidth="140" Maximum="65535" Minimum="1" MaxDecimalPlaces="0" SmallChange="1" SpinButtonPlacementMode="Compact" Value="{Binding SftpPort, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_User}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_SftpUserDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:TextBox MinWidth="220" Text="{Binding SftpUser, UpdateSourceTrigger=LostFocus}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_Password}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_PasswordDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:PasswordBox MinWidth="220" Password="{Binding SftpPassword, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_SftpWrite}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_SftpWriteDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:ToggleSwitch IsChecked="{Binding SftpAllowWrite, Mode=TwoWay}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_Anonymous}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_SftpAnonymousDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:ToggleSwitch IsChecked="{Binding SftpAllowAnonymous, Mode=TwoWay}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_MaxConnections}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_MaxConnectionsDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:NumberBox MinWidth="140" Maximum="10000" Minimum="1" MaxDecimalPlaces="0" SmallChange="1" SpinButtonPlacementMode="Compact" Value="{Binding SftpMaxConnections, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+            </ContentControl>
+          </Grid>
+          <Grid Margin="0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource Settings_SftpHostKey}" />
+              <TextBlock Style="{StaticResource CardDescription}" Text="{DynamicResource Settings_SftpHostKeyDesc}" />
+            </StackPanel>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False">
+              <ui:TextBox MinWidth="220" MaxWidth="420" FontFamily="Cascadia Mono, Consolas, Segoe UI" IsReadOnly="True" Text="{Binding SftpFingerprint, Mode=OneWay}" />
+            </ContentControl>
+          </Grid>
+      </StackPanel>
+    </ui:CardExpander>
     <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource Settings_Logging}" />
     <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon DocumentText24}">
       <ui:CardControl.Header>

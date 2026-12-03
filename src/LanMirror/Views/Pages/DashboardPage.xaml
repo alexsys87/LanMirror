@@ -32,6 +32,17 @@
       </Style.Triggers>
     </Style>
 
+    <Style x:Key="SftpDot" TargetType="Ellipse" BasedOn="{StaticResource HttpDot}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding SftpRunning}" Value="True">
+          <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding SftpHasError}" Value="True">
+          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
     <Style x:Key="StatValue" TargetType="TextBlock">
       <Setter Property="FontSize" Value="22" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -149,7 +160,7 @@
       </Grid>
     </ui:Card>
 
-    <!-- HTTP and FTP cards -->
+    <!-- HTTP and FTP cards; SFTP below -->
     <Grid Margin="0,12,0,0">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
@@ -357,6 +368,132 @@
         </StackPanel>
       </ui:Card>
     </Grid>
+
+    <!-- SFTP -->
+    <ui:Card Margin="0,12,0,0" Padding="18,16">
+      <StackPanel>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ui:SymbolIcon
+            Margin="0,0,10,0"
+            FontSize="22"
+            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+            Symbol="LockClosed24"
+          />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock FontSize="16" FontWeight="SemiBold" Text="SFTP" />
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource SftpDot}" />
+              <TextBlock Style="{StaticResource MutedText}" Text="{Binding SftpStatus}" />
+              <TextBlock Style="{StaticResource MutedText}" Text=" · " />
+              <TextBlock Style="{StaticResource MutedText}" Text="{Binding SftpPortText}" />
+            </StackPanel>
+          </StackPanel>
+          <ui:ToggleSwitch
+            Grid.Column="2"
+            VerticalAlignment="Center"
+            IsChecked="{Binding SftpEnabled, Mode=TwoWay}"
+            ToolTip="{DynamicResource Dash_ToggleServer}"
+          />
+        </Grid>
+
+        <TextBlock
+          Margin="0,10,0,0"
+          Style="{StaticResource CardDescription}"
+          Text="{Binding SftpLoginText}"
+        />
+        <TextBlock
+          Margin="0,6,0,0"
+          Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+          Text="{Binding SftpError}"
+          TextWrapping="Wrap"
+          Visibility="{Binding SftpHasError, Converter={StaticResource BoolToVisibility}}"
+        />
+
+        <ItemsControl
+          Margin="0,8,0,0"
+          ItemsSource="{Binding SftpUrls}"
+          Visibility="{Binding SftpRunning, Converter={StaticResource BoolToVisibility}}"
+        >
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,1">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource UrlText}" Text="{Binding Url}" ToolTip="{Binding Url}" />
+                <ui:Button
+                  Grid.Column="1"
+                  Padding="6"
+                  Appearance="Transparent"
+                  BorderThickness="0"
+                  Command="{Binding DataContext.ShowQrCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  CommandParameter="{Binding Url}"
+                  Icon="{ui:SymbolIcon QrCode24}"
+                  ToolTip="{DynamicResource Qr_Show}"
+                />
+                <ui:Button
+                  Grid.Column="2"
+                  Padding="6"
+                  Appearance="Transparent"
+                  BorderThickness="0"
+                  Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  CommandParameter="{Binding Url}"
+                  Icon="{ui:SymbolIcon Copy24}"
+                  ToolTip="{DynamicResource Common_Copy}"
+                />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Clients show this on the first connection: the user compares it to know the server is this PC. -->
+        <Grid Margin="0,6,0,0" Visibility="{Binding SftpRunning, Converter={StaticResource BoolToVisibility}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock
+            Margin="0,0,8,0"
+            VerticalAlignment="Center"
+            Style="{StaticResource MutedText}"
+            Text="{DynamicResource Dash_SftpHostKey}"
+          />
+          <TextBlock
+            Grid.Column="1"
+            FontFamily="Cascadia Mono, Consolas, Segoe UI"
+            Style="{StaticResource MutedText}"
+            Text="{Binding SftpFingerprint}"
+            TextTrimming="CharacterEllipsis"
+            ToolTip="{Binding SftpFingerprint}"
+            VerticalAlignment="Center"
+          />
+          <ui:Button
+            Grid.Column="2"
+            Padding="6"
+            Appearance="Transparent"
+            BorderThickness="0"
+            Command="{Binding CopyCommand}"
+            CommandParameter="{Binding SftpFingerprint}"
+            Icon="{ui:SymbolIcon Copy24}"
+            ToolTip="{DynamicResource Common_Copy}"
+          />
+        </Grid>
+
+        <TextBlock
+          Margin="0,8,0,0"
+          Style="{StaticResource CardDescription}"
+          Text="{DynamicResource Dash_SftpHint}"
+        />
+      </StackPanel>
+    </ui:Card>
 
     <!-- Statistics -->
     <Grid Margin="0,20,0,8">

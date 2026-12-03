@@ -54,7 +54,8 @@ public partial class App : Application
         Services.ThemeService.Apply(cfg.App.Theme);
 
         Log = new LogStore(Config);
-        Host = new ServerHost();
+        // The SFTP host key stays with the settings, so clients keep trusting the server after updates.
+        Host = new ServerHost { SftpHostKeyPath = System.IO.Path.Combine(Config.DataDirectory, "sftp_host_key") };
         Host.LogWritten += Log.Add;
         Host.ApplySettings(cfg.Server);
         Host.UpdateShares(cfg.Shares);
@@ -197,8 +198,9 @@ public partial class App : Application
         var s = Host.Settings;
         string http = Host.HttpState == ServerState.Running ? $"HTTP :{s.HttpPort}" : "HTTP —";
         string ftp = Host.FtpState == ServerState.Running ? $"FTP :{s.FtpPort}" : "FTP —";
+        string sftp = Host.SftpState == ServerState.Running ? $" · SFTP :{s.SftpPort}" : "";
         string state = Host.IsAnyRunning ? Loc.T("Status_Running") : Loc.T("Status_Stopped");
-        Tray.Update(Host.IsAnyRunning, Host.HttpState == ServerState.Running, $"LanMirror — {state}\n{http} · {ftp}");
+        Tray.Update(Host.IsAnyRunning, Host.HttpState == ServerState.Running, $"LanMirror — {state}\n{http} · {ftp}{sftp}");
         // Keep the open QR window in step with the running servers and current addresses.
         if (_qrWindow is not null)
         {

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Headless LanMirror (src/LanMirror.Cli): shares /data over HTTP (8080) and FTP (2121).
+# Headless LanMirror (src/LanMirror.Cli): shares /data over HTTP (8080) and FTP (2121); SFTP (2222) with --sftp.
 #   docker run -d --name lanmirror --network host -v /srv/iso:/data:ro ghcr.io/alexsys87/lanmirror
 # The build stage runs on the build machine and cross-compiles, so arm64 images need no emulation.
 
@@ -19,7 +19,7 @@ RUN dotnet publish src/LanMirror.Cli -c Release -f net10.0 -a $TARGETARCH --no-r
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 ARG VERSION=1.0.0
 LABEL org.opencontainers.image.title="LanMirror" \
-      org.opencontainers.image.description="Share files and folders over HTTP and FTP like a Linux mirror" \
+      org.opencontainers.image.description="Share files and folders over HTTP, FTP and SFTP like a Linux mirror" \
       org.opencontainers.image.source="https://github.com/alexsys87/LanMirror" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="$VERSION"
@@ -29,7 +29,7 @@ WORKDIR /app
 COPY --from=build /app .
 # The shared folder. Mount it read-only; without a mount an empty folder is shared.
 WORKDIR /data
-EXPOSE 8080 2121 50000-50100
+EXPOSE 8080 2121 2222 50000-50100
 # Non-root user provided by the .NET images.
 USER $APP_UID
 ENTRYPOINT ["dotnet", "/app/lanmirror.dll", "--pasv", "50000-50100"]
