@@ -1,0 +1,17 @@
+# Only global.json, Directory.Build.props and src/LanMirror.Core + src/LanMirror.Cli are needed.
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.idea/
+artifacts/
+publish/
+release/
+test-results/
+installer/
+packaging/
+tests/
+docs/
+src/LanMirror/
+*.md

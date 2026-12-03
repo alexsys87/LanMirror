@@ -33,6 +33,7 @@ internal sealed class FtpSession
     private TcpListener? _passive;
     private IPEndPoint? _active;
     private Task? _transfer;
+    private ActiveTransfer? _current;
     private CancellationTokenSource? _transferCts;
     private volatile bool _closed;
 
@@ -318,7 +319,7 @@ internal sealed class FtpSession
                 return true;
 
             case "ABOR":
-                if (_transfer is { IsCompleted: false })
+                if (TransferBusy)
                 {
                     _transferCts?.Cancel();
                     try { await _transfer; } catch { }
@@ -579,7 +580,22 @@ internal sealed class FtpSession
 
     // ---- Transfers ----------------------------------------------------------
 
-    private bool TransferBusy => _transfer is { IsCompleted: false };
+    /// <summary>
+    /// A transfer is busy until its final reply (226, 425, 426, 451) is sent, not until its task ends: a client
+    /// may send the next command as soon as it reads that reply, while the task is still cleaning up.
+    /// </summary>
+    private bool TransferBusy => _current is { Done: false };
+
+    private sealed class ActiveTransfer
+    {
+        public volatile bool Done;
+    }
+
+    private async Task CompleteTransferAsync(ActiveTransfer transfer, int code, string text)
+    {
+        transfer.Done = true;
+        await ReplyAsync(code, text);
+    }
 
     private async Task StartListingAsync(string cmd, string arg)
     {
@@ -636,12 +652,12 @@ internal sealed class FtpSession
         }
 
         var data = Utf8.GetBytes(lines.Count == 0 ? "" : string.Join("\r\n", lines) + "\r\n");
-        StartTransfer(async ct =>
+        StartTransfer(async (transfer, ct) =>
         {
             using var client = await OpenDataConnectionAsync(ct);
             if (client is null)
             {
-                await ReplyAsync(425, "Can't open data connection.");
+                await CompleteTransferAsync(transfer, 425, "Can't open data connection.");
                 return;
             }
             await ReplyAsync(150, "Here comes the directory listing.");
@@ -650,7 +666,7 @@ internal sealed class FtpSession
             Host.Stats.AddBytes(data.Length);
             await ds.FlushAsync(ct);
             client.Client.Shutdown(SocketShutdown.Send);
-            await ReplyAsync(226, "Directory send OK.");
+            await CompleteTransferAsync(transfer, 226, "Directory send OK.");
         });
     }
 
@@ -698,14 +714,14 @@ internal sealed class FtpSession
             return;
         }
 
-        StartTransfer(async ct =>
+        StartTransfer(async (transfer, ct) =>
         {
             await using (fs)
             {
                 using var client = await OpenDataConnectionAsync(ct);
                 if (client is null)
                 {
-                    await ReplyAsync(425, "Can't open data connection.");
+                    await CompleteTransferAsync(transfer, 425, "Can't open data connection.");
                     return;
                 }
 
@@ -723,7 +739,7 @@ internal sealed class FtpSession
                     sent = await Transfer.CopyAsync(fs, ds, -1, Host.Stats, limiter, Host.GlobalLimiter, ct);
                     await ds.FlushAsync(ct);
                     client.Client.Shutdown(SocketShutdown.Send);
-                    await ReplyAsync(226, "Transfer complete.");
+                    await CompleteTransferAsync(transfer, 226, "Transfer complete.");
                     var sec = (DateTime.UtcNow - started).TotalSeconds;
                     string speed = sec >= 1 && sent >= 1024 * 1024 ? ", " + Format.Speed(sent / sec, WebText.Language) : "";
                     Host.Write("FTP", LogLevel.Info, ClientAddress,
@@ -739,27 +755,38 @@ internal sealed class FtpSession
         });
     }
 
-    private void StartTransfer(Func<CancellationToken, Task> work)
+    private void StartTransfer(Func<ActiveTransfer, CancellationToken, Task> work)
     {
+        var transfer = new ActiveTransfer();
         var cts = new CancellationTokenSource();
+        _current = transfer;
         _transferCts = cts;
         _transfer = Task.Run(async () =>
         {
             try
             {
-                await work(cts.Token);
+                await work(transfer, cts.Token);
             }
             catch (Exception ex) when (ex is OperationCanceledException or IOException or SocketException or ObjectDisposedException)
             {
-                if (!_closed) await SafeReplyAsync(426, "Connection closed; transfer aborted.");
+                if (!_closed && !transfer.Done)
+                {
+                    transfer.Done = true;
+                    await SafeReplyAsync(426, "Connection closed; transfer aborted.");
+                }
             }
             catch (Exception ex)
             {
                 Host.Write("FTP", LogLevel.Error, ClientAddress, ex.Message);
-                if (!_closed) await SafeReplyAsync(451, "Local error in processing.");
+                if (!_closed && !transfer.Done)
+                {
+                    transfer.Done = true;
+                    await SafeReplyAsync(451, "Local error in processing.");
+                }
             }
             finally
             {
+                transfer.Done = true;
                 cts.Dispose();
             }
         });

@@ -6,6 +6,9 @@ name: release
 #   LanMirror-netN-win-x64-standalone.zip   the single exe
 #   LanMirror-netN-win-x64.zip              the framework-dependent folder
 #   SHA256SUMS.txt                          checksums the updater verifies downloads against
+# LanMirror.exe, its own DLLs and the MSI are signed when signing secrets are set (installer/Sign-Files.ps1).
+# A final release (no suffix) also gets winget manifests, submitted to microsoft/winget-pkgs when the
+# WINGET_TOKEN secret is set. The Docker image of the same tag is built by docker.yml.
 # The version of the program is the number of the tag, so a copy built from it is not offered itself.
 #
 # The MSI version is the version of the tag. A pre-release and its final release get the same MSI
@@ -56,6 +59,24 @@ jobs:
           $n = '${{ matrix.dotnet }}'
           dotnet publish src/LanMirror -c Release -f "net$n.0-windows" -r win-x64 --self-contained false -p:Version=$env:VERSION -o publish/framework-dependent
           dotnet publish src/LanMirror -f "net$n.0-windows" -p:PublishProfile=win-x64-standalone -p:Version=$env:VERSION -o publish/standalone
+
+      - name: Sign the program
+        env:
+          SIGNING_ENDPOINT: ${{ secrets.SIGNING_ENDPOINT }}
+          SIGNING_ACCOUNT: ${{ secrets.SIGNING_ACCOUNT }}
+          SIGNING_PROFILE: ${{ secrets.SIGNING_PROFILE }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          SIGNING_PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+          SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+          SIGNING_REQUIRED: ${{ vars.SIGNING_REQUIRED }}
+        run: |
+          ./installer/Sign-Files.ps1 -Path publish/standalone/LanMirror.exe, publish/framework-dependent/LanMirror.exe, publish/framework-dependent/LanMirror.dll, publish/framework-dependent/LanMirror.Core.dll
+
+      - name: Archives
+        run: |
+          $n = '${{ matrix.dotnet }}'
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive -Path publish/framework-dependent/* -DestinationPath "release/LanMirror-net$n-win-x64.zip"
           Compress-Archive -Path publish/standalone/LanMirror.exe -DestinationPath "release/LanMirror-net$n-win-x64-standalone.zip"
@@ -65,10 +86,27 @@ jobs:
           dotnet tool install --global wix --version 5.0.2
           wix extension add --global WixToolset.UI.wixext/5.0.2
 
-      - name: Build and test the MSI
+      - name: Build the MSI
         run: |
           $n = '${{ matrix.dotnet }}'
           ./installer/Build-Msi.ps1 -PublishDirectory publish/standalone -DotNetMajor $n -ProductVersion $env:MSI_VERSION -WixPath wix -OutputPath "release/LanMirror-net$n-win-x64.msi"
+
+      - name: Sign the MSI
+        env:
+          SIGNING_ENDPOINT: ${{ secrets.SIGNING_ENDPOINT }}
+          SIGNING_ACCOUNT: ${{ secrets.SIGNING_ACCOUNT }}
+          SIGNING_PROFILE: ${{ secrets.SIGNING_PROFILE }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          SIGNING_PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+          SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+          SIGNING_REQUIRED: ${{ vars.SIGNING_REQUIRED }}
+        run: ./installer/Sign-Files.ps1 -Path "release/LanMirror-net${{ matrix.dotnet }}-win-x64.msi"
+
+      - name: Test the MSI
+        run: |
+          $n = '${{ matrix.dotnet }}'
           ./installer/Test-Msi.ps1 -MsiPath "release/LanMirror-net$n-win-x64.msi" -PublishDirectory publish/standalone -InstallDirectory "$env:RUNNER_TEMP/LanMirror-MSI-net$n" -DotNetMajor $n -LogDirectory artifacts/msi-logs
 
       - name: Upload MSI logs
@@ -109,3 +147,46 @@ jobs:
           prerelease=""
           case "$TAG" in *-*) prerelease="--prerelease" ;; esac
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "LanMirror ${TAG#v}" --generate-notes $prerelease LanMirror-* SHA256SUMS.txt
+
+  winget:
+    name: winget manifests
+    needs: publish
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-net10
+          path: release
+
+      - name: Generate manifests
+        run: |
+          $tag = '${{ github.ref_name }}'
+          ./packaging/winget/New-WingetManifests.ps1 -Version $tag.TrimStart('v') -MsiPath release/LanMirror-net10-win-x64.msi `
+            -InstallerUrl "https://github.com/${{ github.repository }}/releases/download/$tag/LanMirror-net10-win-x64.msi" -OutputDirectory artifacts/winget
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: winget-manifests
+          path: artifacts/winget
+          if-no-files-found: error
+
+      # WINGET_TOKEN: a classic personal access token with the public_repo scope; wingetcreate forks
+      # microsoft/winget-pkgs into that account and opens the pull request from there.
+      - name: Submit to winget-pkgs
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:WINGET_TOKEN) {
+            Write-Host '::notice::WINGET_TOKEN is not set: the manifests are only in the winget-manifests artifact.'
+            exit 0
+          }
+          Invoke-WebRequest -Uri https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          $folder = Get-ChildItem artifacts/winget/manifests -Recurse -Filter '*.installer.yaml' | Select-Object -First 1
+          ./wingetcreate.exe submit --token $env:WINGET_TOKEN $folder.DirectoryName
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate failed with exit code $LASTEXITCODE." }

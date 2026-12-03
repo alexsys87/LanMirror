@@ -75,6 +75,31 @@ jobs:
           "MSI version: $msiVersion"
           ./installer/Build-Msi.ps1 -PublishDirectory publish/standalone -DotNetMajor ${{ matrix.dotnet }} -ProductVersion $msiVersion -WixPath wix -OutputPath "artifacts/LanMirror-net${{ matrix.dotnet }}-win-x64.msi"
 
+      # Runs installer/Sign-Files.ps1 the way release.yml does, on copies, with a certificate made here.
+      - name: Test code signing with a throwaway certificate
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=LanMirror CI test' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
+          try {
+            $password = [guid]::NewGuid().ToString()
+            $pfx = Join-Path $env:RUNNER_TEMP 'ci-test.pfx'
+            Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+            $dir = Join-Path $env:RUNNER_TEMP 'signing-test'
+            New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            Copy-Item publish/standalone/LanMirror.exe, "artifacts/LanMirror-net${{ matrix.dotnet }}-win-x64.msi" -Destination $dir
+            $env:SIGNING_PFX_BASE64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($pfx))
+            $env:SIGNING_PFX_PASSWORD = $password
+            ./installer/Sign-Files.ps1 -Path (Get-ChildItem -LiteralPath $dir -File).FullName
+          } finally {
+            Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+          }
+
+      - name: Generate winget manifests
+        if: matrix.dotnet == '10'
+        run: |
+          $version = [version]([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup.Version
+          ./packaging/winget/New-WingetManifests.ps1 -Version "$($version.Major).$($version.Minor).$($version.Build)" `
+            -MsiPath artifacts/LanMirror-net10-win-x64.msi -InstallerUrl https://example.invalid/LanMirror-net10-win-x64.msi -OutputDirectory artifacts/winget
+
       - name: Test MSI installation and removal
         run: |
           ./installer/Test-Msi.ps1 -MsiPath "artifacts/LanMirror-net${{ matrix.dotnet }}-win-x64.msi" -PublishDirectory publish/standalone -InstallDirectory "$env:RUNNER_TEMP/LanMirror-MSI-net${{ matrix.dotnet }}" -DotNetMajor ${{ matrix.dotnet }} -LogDirectory artifacts/msi-logs

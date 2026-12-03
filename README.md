@@ -48,6 +48,14 @@
 
 Варианты под .NET 8 и .NET 10 устанавливаются независимо друг от друга, поэтому их можно держать рядом.
 
+Через [winget](https://learn.microsoft.com/windows/package-manager/) (MSI под .NET 10), когда пакет принят в каталог winget:
+
+```bat
+winget install alexsys87.LanMirror
+```
+
+Консольный сервер для Linux, NAS или Raspberry Pi есть в виде [Docker-образа](#docker).
+
 ### Обновления
 
 Программа сама проверяет [последний релиз](https://github.com/alexsys87/LanMirror/releases/latest) при запуске (не чаще раза в 20 часов)
@@ -68,6 +76,14 @@ dotnet build LanMirror.sln -c Release
 dotnet test tests\LanMirror.Core.Tests -c Release
 dotnet run --project src\LanMirror -f net10.0-windows
 ```
+
+Тесты (`tests/LanMirror.Core.Tests`, xUnit) запускают настоящие HTTP- и FTP-серверы на свободных портах `127.0.0.1` и проверяют:
+- HTTP: `Range` (части, хвост, суффикс, `416`, несколько диапазонов), `If-Range`, `ETag`/`304`, `HEAD`, листинг в JSON,
+  ZIP папки и всей раздачи, **ZIP64** для файла больше 4 ГБ (разреженный файл, архив проверяется по ходу скачивания), Basic-авторизацию;
+- выход за пределы раздачи: `../`, `%2e%2e`, `..%2f`, `..%5c`, обратные слеши, `%00`, абсолютные пути — и по HTTP, и по FTP;
+- FTP: вход, `NLST`/`MLSD`/`LIST`, `RETR`, `REST`, `EPSV`, активный режим, запрет записи и **FTP-bounce**
+  (`PORT`/`EPRT` на чужой адрес или порт ниже 1024 отклоняются);
+- модуль обновлений (`GitHubUpdater`).
 
 Один exe-файл, которому не нужен установленный .NET:
 
@@ -99,14 +115,46 @@ wix extension add --global WixToolset.UI.wixext/5.0.2
 ### GitHub Actions и релизы
 
 - `build.yml` — на каждый push в `main` и pull request: сборка WPF под .NET 8 и .NET 10, тесты, обычная сборка,
-  одиночный exe и MSI (с проверкой установки и удаления). Всё это можно скачать в артефактах запуска.
-- `release.yml` — на тег `v*`: версия программы берётся из тега, собираются и проверяются файлы для обоих .NET,
+  одиночный exe и MSI (с проверкой установки и удаления), проверка скрипта подписи одноразовым сертификатом
+  и манифестов winget. Всё это можно скачать в артефактах запуска.
+- `release.yml` — на тег `v*`: версия программы берётся из тега, собираются, подписываются и проверяются файлы для обоих .NET,
   считаются `SHA256SUMS.txt` и создаётся релиз GitHub. Тег с суффиксом (`v1.2.0-beta.1`) публикуется как пред-релиз.
+  Для окончательного релиза создаются манифесты winget.
+- `docker.yml` — собирает и проверяет Docker-образ (linux/amd64 и linux/arm64), а на тег `v*` публикует его в GitHub Container Registry.
 
 ```bash
 git tag v1.2.0
 git push origin v1.2.0
 ```
+
+### Подпись кода
+
+Без цифровой подписи Windows SmartScreen показывает «Windows защитила ваш компьютер» при запуске скачанного exe и MSI.
+`release.yml` подписывает `LanMirror.exe`, `LanMirror.dll`, `LanMirror.Core.dll` и MSI (`installer/Sign-Files.ps1`, signtool с меткой времени),
+если в **Settings → Secrets and variables → Actions** заданы секреты одного из способов. Без них релиз собирается неподписанным.
+
+**Azure Artifact Signing** (бывший Trusted Signing, рекомендуется: сертификат выпускает и хранит Microsoft, около $10 в месяц):
+
+| Секрет | Значение |
+|---|---|
+| `SIGNING_ENDPOINT` | адрес региона учётной записи, например `https://weu.codesigning.azure.net` |
+| `SIGNING_ACCOUNT` | имя учётной записи Artifact Signing |
+| `SIGNING_PROFILE` | имя профиля сертификата |
+| `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | регистрация приложения в Entra ID с ролью *Artifact Signing Certificate Profile Signer* |
+
+**Файл сертификата** (`.pfx`): `SIGNING_PFX_BASE64` (файл в Base64) и `SIGNING_PFX_PASSWORD`.
+С 2023 года сертификаты для подписи кода выдаются только на токене или в облачном HSM, поэтому этот способ подходит
+для уже имеющегося экспортируемого сертификата.
+
+Переменная `SIGNING_REQUIRED` = `true` (вкладка *Variables*) запрещает выпускать релиз без подписи.
+Подпись убирает предупреждение «неизвестный издатель», а репутация SmartScreen набирается по мере скачиваний.
+
+### winget
+
+Для окончательного релиза `release.yml` создаёт манифесты (`packaging/winget/New-WingetManifests.ps1`) и кладёт их в артефакт `winget-manifests`.
+Если задан секрет `WINGET_TOKEN` (classic personal access token с правом `public_repo`), они сразу отправляются
+pull request в [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) через `wingetcreate`.
+Первую версию модераторы winget проверяют вручную, последующие обычно принимаются автоматически.
 
 ## Использование
 
@@ -132,7 +180,36 @@ dotnet run --project src/LanMirror.Cli -f net10.0 -- --http 8080 --ftp 2121 --la
 ```
 
 Путь в виде `виртуальная/папка=C:\путь` кладёт элемент в виртуальную папку.
-Другие ключи: `--user u --password p`, `--limit KBps`, `--pasv 50000-50100`, `--bind 192.168.1.10`, `--no-ftp`, `--no-http`.
+Другие ключи: `--user u --password p`, `--limit KBps`, `--total-limit KBps`, `--pasv 50000-50100`, `--pasv-address host`,
+`--bind 192.168.1.10`, `--name LanMirror`, `--hidden`, `--no-ftp`, `--no-http`. Без путей раздаётся текущая папка.
+
+### Docker
+
+Образ `ghcr.io/alexsys87/lanmirror` (linux/amd64 и linux/arm64) раздаёт смонтированную папку `/data`.
+Проще всего запустить его в сети хоста (Linux): тогда работают и HTTP, и все режимы FTP:
+
+```bash
+docker run -d --name lanmirror --restart unless-stopped --network host -v /srv/iso:/data:ro ghcr.io/alexsys87/lanmirror
+```
+
+С пробросом портов (Docker Desktop, NAS):
+
+```bash
+docker run -d --name lanmirror --restart unless-stopped -p 8080:8080 -p 2121:2121 -p 50000-50100:50000-50100 -v /srv/iso:/data:ro ghcr.io/alexsys87/lanmirror
+```
+
+Через проброс портов FTP-клиенты должны использовать `EPSV` (curl, wget, FileZilla делают это сами): в ответе на `PASV` сервер
+сообщает внутренний адрес контейнера. Аргументы после имени образа заменяют `/data`: можно передать ключи и несколько путей,
+например `--password secret /data`. Папка `/data` видна по адресу `http://<IP>:8080/data/`. Сервер работает не от root;
+каталоги должны быть доступны на чтение всем (`chmod -R a+rX`).
+Образ появляется после первого тега `v*`; чтобы скачивать его без входа в GitHub, сделайте пакет публичным
+(страница пакета → *Package settings* → *Change visibility*).
+
+Собрать образ самостоятельно:
+
+```bash
+docker build -t lanmirror .
+```
 
 ## Структура
 
@@ -151,9 +228,11 @@ src/
     Localization/   Strings.en.xaml (базовый) и Strings.ru.xaml
   LanMirror.Cli/    консольный хост
 tests/
-  LanMirror.Core.Tests/  тесты (xUnit)
-installer/          сборка и проверка MSI (WiX)
-.github/workflows/  build.yml (CI) и release.yml (релизы по тегу)
+  LanMirror.Core.Tests/  тесты (xUnit): HTTP- и FTP-сервер, ZIP64, выход за пределы раздачи, обновления
+installer/          сборка и проверка MSI (WiX), подпись кода
+packaging/winget/   генератор манифестов winget
+Dockerfile          образ консольного сервера
+.github/workflows/  build.yml (CI), release.yml (релизы по тегу), docker.yml (Docker-образ)
 ```
 
 Чтобы добавить ещё один язык, скопируйте `Strings.ru.xaml` в `Strings.<код>.xaml`, переведите строки и добавьте язык в `Loc.Supported` и в список на странице настроек. Непереведённые строки подставятся из английского.
